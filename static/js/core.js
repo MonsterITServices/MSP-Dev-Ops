@@ -1,9 +1,6 @@
 let CSRF_TOKEN = '';
-<<<<<<< HEAD
 let CURRENT_USER = '';
 let CURRENT_ROLE = 'staff';
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 let AGENT_TOKEN = '';
 let HAS_MESH_KEY = false;
 let WHMCS_LOGS = [];
@@ -11,7 +8,6 @@ let SERVERS_CACHE = [];
 let SITES_CACHE = [];
 let PACKAGES_20I = [];
 
-<<<<<<< HEAD
 const SECTION_KEYS = ['whmcs', 'servers', 'rustdesk', 'unifi', 'xcitium', 'sites', '20i', 'logs', 'svcstatus'];
 const COLLAPSED_STORAGE_KEY = 'monster_ops_collapsed_v2';
 
@@ -38,15 +34,6 @@ function getCollapsedState() {
     return { ...defaults, ...parsed };
   } catch (e) {
     return defaults;
-=======
-const SECTION_KEYS = ['whmcs', 'servers', 'rustdesk', 'unifi', 'sites', '20i', 'logs'];
-
-function getCollapsedState() {
-  try {
-    return JSON.parse(localStorage.getItem('monster_ops_collapsed') || '{}');
-  } catch (e) {
-    return {};
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
   }
 }
 
@@ -62,11 +49,7 @@ function toggleSection(key) {
   const state = getCollapsedState();
   const next = !Boolean(state[key]);
   state[key] = next;
-<<<<<<< HEAD
   localStorage.setItem(COLLAPSED_STORAGE_KEY, JSON.stringify(state));
-=======
-  localStorage.setItem('monster_ops_collapsed', JSON.stringify(state));
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
   applySectionState(key, next);
 }
 
@@ -76,14 +59,10 @@ function setAllSections(collapse) {
     state[k] = collapse;
     applySectionState(k, collapse);
   });
-<<<<<<< HEAD
   localStorage.setItem(COLLAPSED_STORAGE_KEY, JSON.stringify(state));
   if (typeof setAllXcitiumGroups === 'function') {
     setAllXcitiumGroups(collapse);
   }
-=======
-  localStorage.setItem('monster_ops_collapsed', JSON.stringify(state));
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 }
 
 function restoreCollapsedSections() {
@@ -95,11 +74,7 @@ function jumpToSection(key) {
   const state = getCollapsedState();
   if (state[key]) {
     state[key] = false;
-<<<<<<< HEAD
     localStorage.setItem(COLLAPSED_STORAGE_KEY, JSON.stringify(state));
-=======
-    localStorage.setItem('monster_ops_collapsed', JSON.stringify(state));
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
     applySectionState(key, false);
   }
   closeMobileSidebar();
@@ -132,7 +107,6 @@ function escapeHtml(str) {
     .replace(/'/g, '&#039;');
 }
 
-<<<<<<< HEAD
 function safeJsArg(str) {
   return encodeURIComponent(str === null || str === undefined ? '' : String(str))
     .replace(/'/g, '%27')
@@ -153,8 +127,6 @@ function safeHref(url, allowRustdesk = false) {
   return '#';
 }
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 function showToast(msg, isError = false) {
   const t = document.getElementById('toast');
   t.textContent = msg;
@@ -210,10 +182,7 @@ async function submitLogin(e) {
     return;
   }
   CSRF_TOKEN = data.csrf_token;
-<<<<<<< HEAD
   applyRoleUi(data.role || 'staff');
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
   document.getElementById('login-screen').classList.add('hidden');
   document.getElementById('main-app').classList.remove('hidden');
   await loadDashboard();
@@ -225,10 +194,7 @@ async function logout() {
 }
 
 async function loadDashboard() {
-<<<<<<< HEAD
   restoreCollapsedSections();
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
   let res;
   try {
     res = await apiFetch('/api/dashboard');
@@ -237,19 +203,12 @@ async function loadDashboard() {
   }
   const data = await res.json();
   CSRF_TOKEN = data.csrf_token;
-<<<<<<< HEAD
   CURRENT_USER = data.current_user || '';
   applyRoleUi(data.current_role || 'staff');
 
   document.getElementById('login-screen').classList.add('hidden');
   document.getElementById('main-app').classList.remove('hidden');
   document.getElementById('current-user').innerHTML = `${escapeHtml(CURRENT_USER)}${formatRoleBadge(CURRENT_ROLE)}`;
-=======
-
-  document.getElementById('login-screen').classList.add('hidden');
-  document.getElementById('main-app').classList.remove('hidden');
-  document.getElementById('current-user').textContent = data.current_user;
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
   document.getElementById('last-poll').textContent = data.last_poll || 'Just now';
 
   const w = data.whmcs || {};
@@ -264,7 +223,6 @@ async function loadDashboard() {
   AGENT_TOKEN = cfg.agent_push_token || '';
   HAS_MESH_KEY = Boolean(cfg.has_mesh_key);
 
-<<<<<<< HEAD
   if (CURRENT_ROLE === 'full') {
     document.getElementById('badge-gemini-saved').classList.toggle('hidden', !cfg.has_gemini_key);
     document.getElementById('badge-20i-saved').classList.toggle('hidden', !cfg.has_20i_key);
@@ -280,21 +238,6 @@ async function loadDashboard() {
     document.getElementById('cfg-whmcs-tracker-key').value = cfg.whmcs_tracker_key || '';
     document.getElementById('cfg-agent-token').value = AGENT_TOKEN;
   }
-=======
-  document.getElementById('badge-gemini-saved').classList.toggle('hidden', !cfg.has_gemini_key);
-  document.getElementById('badge-20i-saved').classList.toggle('hidden', !cfg.has_20i_key);
-  document.getElementById('badge-mesh-saved').classList.toggle('hidden', !cfg.has_mesh_key);
-
-  document.getElementById('cfg-gemini-model').value = cfg.gemini_model || 'gemini-2.5-flash';
-  document.getElementById('cfg-alert-webhook').value = cfg.alert_webhook_url || '';
-  document.getElementById('cfg-mesh-user').value = cfg.meshcentral_user || 'user//admin';
-  document.getElementById('cfg-rustdesk-web').value = cfg.rustdesk_web_url || '';
-  document.getElementById('cfg-whmcs-status-url').value = cfg.whmcs_status_url || '';
-  document.getElementById('cfg-whmcs-status-token').value = cfg.whmcs_status_token || '';
-  document.getElementById('cfg-whmcs-tracker-url').value = cfg.whmcs_tracker_url || '';
-  document.getElementById('cfg-whmcs-tracker-key').value = cfg.whmcs_tracker_key || '';
-  document.getElementById('cfg-agent-token').value = AGENT_TOKEN;
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
   WHMCS_LOGS = data.whmcs_logs || [];
   document.getElementById('nav-count-logs').textContent = WHMCS_LOGS.length;
@@ -308,7 +251,6 @@ async function loadDashboard() {
   renderServers();
   renderSites();
 
-<<<<<<< HEAD
   await Promise.allSettled([
     loadRustDeskDevices(),
     loadUnifiOverview(),
@@ -316,10 +258,6 @@ async function loadDashboard() {
     loadServiceStatus(),
     pollWhatsAppSync(true)
   ]);
-=======
-  await loadRustDeskDevices();
-  await loadUnifiOverview();
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
   restoreCollapsedSections();
 }
 
@@ -333,10 +271,7 @@ async function pollNow() {
 }
 
 async function openUsersModal() {
-<<<<<<< HEAD
   if (CURRENT_ROLE !== 'full') return showToast('Full access required to manage users.', true);
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
   document.getElementById('totp-setup-box').classList.add('hidden');
   await loadUsersList();
   openModal('modal-users');
@@ -344,7 +279,6 @@ async function openUsersModal() {
 
 async function loadUsersList() {
   const res = await apiFetch('/api/users');
-<<<<<<< HEAD
   if (!res.ok) return showToast('Failed to load users.', true);
   const users = await res.json();
   document.getElementById('users-tbody').innerHTML = users.map(u => {
@@ -391,31 +325,10 @@ async function updateUserRole(uid, newRole) {
     showToast(d.detail || 'Failed to update permission level', true);
     await loadUsersList();
   }
-=======
-  const users = await res.json();
-  document.getElementById('users-tbody').innerHTML = users.map(u => `
-    <tr>
-      <td class="p-2.5 font-bold text-white">${escapeHtml(u.username)}</td>
-      <td class="p-2.5">
-        <span class="px-2 py-0.5 rounded text-[11px] ${u.totp_enabled ? 'bg-emerald-950 text-emerald-400 border border-emerald-700' : 'bg-slate-800 text-slate-400'}">
-          ${u.totp_enabled ? '2FA Active' : 'Password Only'}
-        </span>
-      </td>
-      <td class="p-2.5 text-slate-400">${escapeHtml(u.created_at)}</td>
-      <td class="p-2.5 text-right space-x-2">
-        <button onclick="toggle2FA(${Number(u.id)})" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded">
-          ${u.totp_enabled ? 'Disable 2FA' : 'Enable 2FA'}
-        </button>
-        <button onclick="deleteUser(${Number(u.id)})" class="px-2 py-1 bg-rose-950 hover:bg-rose-800 text-rose-300 rounded">Delete</button>
-      </td>
-    </tr>
-  `).join('');
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 }
 
 function showTotpQr(secret, uri) {
   const box = document.getElementById('totp-setup-box');
-<<<<<<< HEAD
   const img = document.getElementById('totp-qr-img');
   document.getElementById('totp-secret-text').textContent = secret;
   if (typeof qrcode === 'function') {
@@ -428,10 +341,6 @@ function showTotpQr(secret, uri) {
     img.src = '';
     img.classList.add('hidden');
   }
-=======
-  document.getElementById('totp-secret-text').textContent = secret;
-  document.getElementById('totp-qr-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(uri)}`;
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
   box.classList.remove('hidden');
 }
 
@@ -443,10 +352,7 @@ async function submitNewUser(e) {
     body: JSON.stringify({
       username: document.getElementById('new-user-name').value,
       password: document.getElementById('new-user-pass').value,
-<<<<<<< HEAD
       role: document.getElementById('new-user-role')?.value || 'staff',
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
       enable_2fa: document.getElementById('new-user-2fa').checked
     })
   });
@@ -498,7 +404,6 @@ async function submitOwnPassword(e) {
   }
 }
 
-<<<<<<< HEAD
 function openChangePasswordModal() {
   const form = document.getElementById('form-change-password');
   const errBox = document.getElementById('cp-error');
@@ -557,11 +462,6 @@ async function submitStandalonePassword(e) {
 async function submitSettings(e) {
   e.preventDefault();
   const res = await apiFetch('/api/settings', {
-=======
-async function submitSettings(e) {
-  e.preventDefault();
-  await apiFetch('/api/settings', {
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -578,13 +478,10 @@ async function submitSettings(e) {
       whmcs_tracker_key: document.getElementById('cfg-whmcs-tracker-key').value
     })
   });
-<<<<<<< HEAD
   if (!res.ok) {
     const d = await res.json().catch(() => ({}));
     return showToast(d.detail || 'Failed to save settings', true);
   }
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
   document.getElementById('cfg-gemini-key').value = '';
   document.getElementById('cfg-20i-key').value = '';
   document.getElementById('cfg-mesh-key').value = '';
@@ -592,8 +489,5 @@ async function submitSettings(e) {
   showToast('Settings saved.');
   await loadDashboard();
 }
-<<<<<<< HEAD
 
 restoreCollapsedSections();
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a

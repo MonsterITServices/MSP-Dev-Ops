@@ -24,11 +24,7 @@ function renderRustDeskDevices() {
 
   tabs.innerHTML = allGroups.map(g => {
     const active = RD_ACTIVE_GROUP === g;
-<<<<<<< HEAD
     return `<button onclick="setRdGroup(decodeURIComponent('${safeJsArg(g)}'))" class="px-2.5 py-1 rounded text-xs font-medium ${active ? 'bg-rose-600 text-white' : 'bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800'}">${g === 'ALL' ? 'All Groups' : escapeHtml(g)}</button>`;
-=======
-    return `<button onclick="setRdGroup('${escapeHtml(g)}')" class="px-2.5 py-1 rounded text-xs font-medium ${active ? 'bg-rose-600 text-white' : 'bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800'}">${g === 'ALL' ? 'All Groups' : escapeHtml(g)}</button>`;
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
   }).join('');
 
   const q = (document.getElementById('rd-filter').value || '').toLowerCase();
@@ -67,11 +63,7 @@ function renderRustDeskDevices() {
         <a href="rustdesk://file-transfer/new/${encId}" title="Transfer Files" class="px-2 py-1 bg-blue-600/20 text-blue-300 border border-blue-600/40 hover:bg-blue-600 hover:text-white rounded">📁 Files</a>
         <a href="rustdesk://view-camera/new/${encId}" title="View Camera" class="px-2 py-1 bg-amber-600/20 text-amber-300 border border-amber-600/40 hover:bg-amber-600 hover:text-white rounded">📷 Cam</a>
         <a href="rustdesk://terminal/new/${encId}" title="Open Terminal" class="px-2 py-1 bg-indigo-600/20 text-indigo-300 border border-indigo-600/40 hover:bg-indigo-600 hover:text-white rounded">&gt;_</a>
-<<<<<<< HEAD
         ${webBase ? `<a href="${safeHref(webBase)}/#/${encId}" target="_blank" rel="noopener noreferrer" title="Open in RustDesk Web Client" class="px-2 py-1 bg-emerald-600/20 text-emerald-300 border border-emerald-600/40 hover:bg-emerald-600 hover:text-white rounded">🌐 Web</a>` : ''}
-=======
-        ${webBase ? `<a href="${escapeHtml(webBase)}/#/${encId}" target="_blank" title="Open in RustDesk Web Client" class="px-2 py-1 bg-emerald-600/20 text-emerald-300 border border-emerald-600/40 hover:bg-emerald-600 hover:text-white rounded">🌐 Web</a>` : ''}
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
       </div>
     </div>
   `}).join('');

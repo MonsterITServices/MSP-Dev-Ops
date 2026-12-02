@@ -1,6 +1,5 @@
 const WHMCS_ADMIN_BASE = 'https://www.monster-it.co.uk/admin';
 
-<<<<<<< HEAD
 let WHMCS_TICKET_PREFILL = null;
 let WHMCS_POLL_INITIALIZED = false;
 let WHMCS_POLL_IN_FLIGHT = false;
@@ -289,8 +288,6 @@ function selectWhmcsClientForCreate(clientId, name, email, label) {
   if (box) box.classList.add('hidden');
 }
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 function toggleLogExpand(id) {
   const el = document.getElementById(`log-text-${id}`);
   const btn = document.getElementById(`log-btn-${id}`);
@@ -366,7 +363,6 @@ async function deleteWhmcsLog(id) {
   await loadDashboard();
 }
 
-<<<<<<< HEAD
 async function openWhmcsHub(tab = 'tickets', prefillClientId = '', prefillOptions = null) {
   const modal = document.getElementById('modal-whmcs-hub');
   if (modal) modal.style.zIndex = '60';
@@ -381,14 +377,6 @@ async function switchWhmcsTab(tab, prefillClientId = '', prefillOptions = null) 
     WHMCS_TICKET_PREFILL = null;
   }
 
-=======
-async function openWhmcsHub(tab = 'tickets', prefillClientId = '') {
-  openModal('modal-whmcs-hub');
-  await switchWhmcsTab(tab, prefillClientId);
-}
-
-async function switchWhmcsTab(tab, prefillClientId = '') {
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
   const body = document.getElementById('whmcs-hub-body');
   ['tickets', 'orders', 'clients', 'unpaid', 'overdue', 'setup'].forEach(t => {
     const el = document.getElementById(`wtab-${t}`);
@@ -405,11 +393,7 @@ async function switchWhmcsTab(tab, prefillClientId = '') {
           <h4 class="text-sm font-bold text-white">WHMCS API Credentials</h4>
           ${cfg.configured ? '<span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-700 text-[11px]">✓ Configured</span>' : '<span class="px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700 text-[11px]">Not Configured</span>'}
         </div>
-<<<<<<< HEAD
         <p class="text-slate-400 text-[11px]">In WHMCS Admin go to <strong>Configuration → System Settings → Manage API Credentials</strong>, create a role with Ticket/Order/Client/Invoice permissions (including <code>MergeTicket</code>, <code>DeleteTicket</code> & <code>AddTicketNote</code>), and paste the Identifier & Secret below.</p>
-=======
-        <p class="text-slate-400 text-[11px]">In WHMCS Admin go to <strong>Configuration → System Settings → Manage API Credentials</strong>, create a role with Ticket/Order/Client/Invoice permissions (including <code>DeleteTicket</code> & <code>AddTicketNote</code>), and paste the Identifier & Secret below.</p>
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
         <div>
           <label class="block text-slate-400 mb-1">WHMCS API Endpoint URL</label>
           <input id="wapi-url" required value="${escapeHtml(cfg.api_url)}" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
@@ -440,7 +424,6 @@ async function switchWhmcsTab(tab, prefillClientId = '') {
       return;
     }
     const opts = (data.departments || []).map(d => `<option value="${Number(d.id)}">${escapeHtml(d.name)}</option>`).join('');
-<<<<<<< HEAD
     const waPrefill = WHMCS_TICKET_PREFILL && WHMCS_TICKET_PREFILL.source === 'whatsapp' ? WHMCS_TICKET_PREFILL : null;
     const defaultSubject = waPrefill ? `WhatsApp Support: ${waPrefill.contactName || waPrefill.phone || waPrefill.chatId}` : '';
     const defaultName = waPrefill ? (waPrefill.contactName || '') : '';
@@ -465,11 +448,6 @@ async function switchWhmcsTab(tab, prefillClientId = '') {
           <div id="wt-client-lookup-results" class="hidden max-h-40 overflow-y-auto bg-slate-950 border border-slate-800 rounded"></div>
         </div>
 
-=======
-    body.innerHTML = `
-      <form onsubmit="submitNewWhmcsTicket(event)" class="max-w-xl mx-auto space-y-3 py-2">
-        <h4 class="text-sm font-bold text-white">Create New WHMCS Support Ticket</h4>
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-slate-400 mb-1">Department *</label>
@@ -484,10 +462,7 @@ async function switchWhmcsTab(tab, prefillClientId = '') {
             </select>
           </div>
         </div>
-<<<<<<< HEAD
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
         <div class="grid grid-cols-3 gap-3">
           <div>
             <label class="block text-slate-400 mb-1">Client ID (optional)</label>
@@ -495,18 +470,13 @@ async function switchWhmcsTab(tab, prefillClientId = '') {
           </div>
           <div>
             <label class="block text-slate-400 mb-1">Or Guest Name</label>
-<<<<<<< HEAD
             <input id="wt-name" value="${escapeHtml(defaultName)}" placeholder="Client Name" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
-=======
-            <input id="wt-name" placeholder="Client Name" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
           </div>
           <div>
             <label class="block text-slate-400 mb-1">Or Guest Email</label>
             <input id="wt-email" type="email" placeholder="client@domain.com" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
           </div>
         </div>
-<<<<<<< HEAD
 
         <div>
           <label class="block text-slate-400 mb-1">Subject *</label>
@@ -548,19 +518,6 @@ async function switchWhmcsTab(tab, prefillClientId = '') {
     if (waPrefill && defaultName && !defaultName.startsWith('+') && !/^\d+$/.test(defaultName)) {
       searchWhmcsClientsForCreate(defaultName);
     }
-=======
-        <div>
-          <label class="block text-slate-400 mb-1">Subject *</label>
-          <input id="wt-subject" required placeholder="Brief summary of the issue" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
-        </div>
-        <div>
-          <label class="block text-slate-400 mb-1">Message *</label>
-          <textarea id="wt-msg" rows="5" required placeholder="Ticket details..." class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white"></textarea>
-        </div>
-        <button type="submit" id="btn-create-wt" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded">Create Ticket</button>
-      </form>
-    `;
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
     return;
   }
 
@@ -576,7 +533,6 @@ async function switchWhmcsTab(tab, prefillClientId = '') {
           <option value="On Hold">On Hold</option>
           <option value="Closed">Closed</option>
         </select>
-<<<<<<< HEAD
         <input id="wt-filter-search" onkeydown="if(event.key==='Enter') loadWhmcsTicketsList()" placeholder="Search subject, ticket #..." class="flex-1 min-w-[160px] bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white">
         <button onclick="loadWhmcsTicketsList()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded font-semibold">Filter</button>
         <button onclick="pollWhmcsNewTickets(true)" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-sky-300 rounded border border-slate-700" title="Check for new tickets now">↻ Check Now</button>
@@ -598,13 +554,6 @@ async function switchWhmcsTab(tab, prefillClientId = '') {
       <div id="whmcs-tickets-list"><div class="text-slate-400 py-6 text-center">Loading tickets...</div></div>
     `;
     updateWhmcsSoundButton();
-=======
-        <input id="wt-filter-search" onkeydown="if(event.key==='Enter') loadWhmcsTicketsList()" placeholder="Search subject, ticket #..." class="flex-1 min-w-[180px] bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white">
-        <button onclick="loadWhmcsTicketsList()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded font-semibold">Filter</button>
-      </div>
-      <div id="whmcs-tickets-list"><div class="text-slate-400 py-6 text-center">Loading tickets...</div></div>
-    `;
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
     await loadWhmcsTicketsList();
     return;
   }
@@ -682,7 +631,6 @@ async function switchWhmcsTab(tab, prefillClientId = '') {
   }
 }
 
-<<<<<<< HEAD
 function toggleTicketSelect(ticketId, checked) {
   const id = Number(ticketId);
   if (checked) WHMCS_SELECTED_TICKETS.add(id);
@@ -766,18 +714,13 @@ async function executeListTicketMerge() {
   }
 }
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 async function loadWhmcsTicketsList() {
   const status = document.getElementById('wt-filter-status')?.value || 'All Active Tickets';
   const search = (document.getElementById('wt-filter-search')?.value || '').trim();
   const box = document.getElementById('whmcs-tickets-list');
-<<<<<<< HEAD
   WHMCS_SELECTED_TICKETS.clear();
   updateTicketMergeBar();
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
   box.innerHTML = `<div class="text-slate-400 py-6 text-center">Loading tickets...</div>`;
   const res = await apiFetch(`/api/whmcs/tickets?status=${encodeURIComponent(status)}&search=${encodeURIComponent(search)}`);
   const data = await res.json();
@@ -786,11 +729,8 @@ async function loadWhmcsTicketsList() {
     return;
   }
   const rows = data.tickets || [];
-<<<<<<< HEAD
   WHMCS_LAST_TICKETS = rows;
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
   if (rows.length === 0) {
     box.innerHTML = `<div class="text-slate-400 text-center py-8">No tickets found for "${escapeHtml(status)}".</div>`;
     return;
@@ -799,10 +739,7 @@ async function loadWhmcsTicketsList() {
     <table class="w-full text-left border-collapse">
       <thead class="bg-slate-900 text-slate-400 uppercase border-b border-slate-800">
         <tr>
-<<<<<<< HEAD
           <th class="p-2.5 w-8 text-center"><input id="wt-select-all" type="checkbox" onchange="toggleSelectAllTickets(this.checked)" title="Select all for merge" class="rounded"></th>
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
           <th class="p-2.5">Ticket</th>
           <th class="p-2.5">Subject</th>
           <th class="p-2.5">Client</th>
@@ -815,10 +752,7 @@ async function loadWhmcsTicketsList() {
       <tbody class="divide-y divide-slate-800">
         ${rows.map(t => `
           <tr class="hover:bg-slate-900/60">
-<<<<<<< HEAD
             <td class="p-2.5 text-center"><input type="checkbox" value="${Number(t.id)}" onchange="toggleTicketSelect(${Number(t.id)}, this.checked)" class="wt-select-cb rounded"></td>
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
             <td class="p-2.5 font-mono text-blue-400 whitespace-nowrap">#${escapeHtml(t.tid)}</td>
             <td class="p-2.5 font-semibold text-white">${escapeHtml(t.subject)}</td>
             <td class="p-2.5 text-slate-300">${escapeHtml(t.name || t.email)}</td>
@@ -827,11 +761,7 @@ async function loadWhmcsTicketsList() {
             <td class="p-2.5 text-slate-400 whitespace-nowrap">${escapeHtml(t.lastreply)}</td>
             <td class="p-2.5 text-right space-x-1 whitespace-nowrap">
               <button onclick="openTicketDetail(${Number(t.id)})" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded font-semibold">Open</button>
-<<<<<<< HEAD
               <button onclick="deleteWhmcsTicket(${Number(t.id)}, decodeURIComponent('${safeJsArg(t.tid)}'))" class="px-2 py-1 bg-rose-950/90 hover:bg-rose-700 text-rose-300 rounded border border-rose-800/60">Delete</button>
-=======
-              <button onclick="deleteWhmcsTicket(${Number(t.id)}, '${escapeHtml(t.tid)}')" class="px-2 py-1 bg-rose-950/90 hover:bg-rose-700 text-rose-300 rounded border border-rose-800/60">Delete</button>
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
               <a href="${WHMCS_ADMIN_BASE}/supporttickets.php?action=view&id=${Number(t.id)}" target="_blank" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded">↗</a>
             </td>
           </tr>
@@ -874,7 +804,6 @@ async function loadWhmcsClientsList() {
   `;
 }
 
-<<<<<<< HEAD
 async function toggleDetailMergePanel(currentTicketId) {
   const panel = document.getElementById('wt-detail-merge-panel');
   const listBox = document.getElementById('wt-detail-merge-candidates');
@@ -945,8 +874,6 @@ async function submitDetailTicketMerge(e, masterTicketId, masterTid) {
   }
 }
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 async function openTicketDetail(ticketId) {
   const body = document.getElementById('whmcs-hub-body');
   body.innerHTML = `<div class="text-slate-400 py-8 text-center">Loading ticket #${ticketId}...</div>`;
@@ -998,25 +925,16 @@ async function openTicketDetail(ticketId) {
         <div>
           <button onclick="switchWhmcsTab('tickets')" class="text-blue-400 hover:underline mb-1 block">← Back to Tickets</button>
           <h4 class="text-base font-bold text-white">#${escapeHtml(t.tid)} — ${escapeHtml(t.subject)}</h4>
-<<<<<<< HEAD
           <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(t.name)} (${escapeHtml(t.email)}) • Opened: ${escapeHtml(t.date)} • ID: ${Number(t.id)}</div>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
           <button onclick="toggleDetailMergePanel(${Number(t.id)})" class="px-2.5 py-1 bg-indigo-950 hover:bg-indigo-700 text-indigo-200 rounded border border-indigo-700 font-semibold">🔀 Merge</button>
           <button onclick="quickCloseTicket(${Number(t.id)})" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700">Close</button>
           <button onclick="deleteWhmcsTicket(${Number(t.id)}, decodeURIComponent('${safeJsArg(t.tid)}'))" class="px-2.5 py-1 bg-rose-950 hover:bg-rose-700 text-rose-300 rounded border border-rose-800 font-semibold">🗑 Delete Ticket</button>
-=======
-          <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(t.name)} (${escapeHtml(t.email)}) • Opened: ${escapeHtml(t.date)}</div>
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button onclick="quickCloseTicket(${Number(t.id)})" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700">Close</button>
-          <button onclick="deleteWhmcsTicket(${Number(t.id)}, '${escapeHtml(t.tid)}')" class="px-2.5 py-1 bg-rose-950 hover:bg-rose-700 text-rose-300 rounded border border-rose-800 font-semibold">🗑 Delete Ticket</button>
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
           <a href="${WHMCS_ADMIN_BASE}/supporttickets.php?action=view&id=${Number(t.id)}" target="_blank" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded">WHMCS ↗</a>
         </div>
       </div>
 
-<<<<<<< HEAD
       <form id="wt-detail-merge-panel" onsubmit="submitDetailTicketMerge(event, ${Number(t.id)}, decodeURIComponent('${safeJsArg(t.tid)}'))" class="hidden bg-indigo-950/40 border border-indigo-700/70 rounded p-3 space-y-2.5">
         <div class="flex items-center justify-between">
           <div class="font-bold text-indigo-200 text-xs">🔀 Merge Other Tickets into #${escapeHtml(t.tid)}</div>
@@ -1033,8 +951,6 @@ async function openTicketDetail(ticketId) {
         </div>
       </form>
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
       <div class="bg-slate-900/80 border border-slate-800 rounded p-2.5 flex flex-wrap items-center gap-2">
         <label class="text-slate-400">Dept:
           <select id="wt-edit-dept" class="ml-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white">${deptOpts}</select>
@@ -1179,14 +1095,11 @@ async function submitNewWhmcsTicket(e) {
   const btn = document.getElementById('btn-create-wt');
   btn.disabled = true;
   btn.textContent = 'Creating...';
-<<<<<<< HEAD
 
   const waContext = WHMCS_TICKET_PREFILL && WHMCS_TICKET_PREFILL.source === 'whatsapp' ? WHMCS_TICKET_PREFILL : null;
   const saveWaNote = Boolean(document.getElementById('wt-wa-save-note')?.checked);
   const notifyWaClient = Boolean(document.getElementById('wt-wa-notify-client')?.checked);
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
   const cidRaw = document.getElementById('wt-clientid').value;
   const res = await apiFetch('/api/whmcs/tickets/create', {
     method: 'POST',
@@ -1203,7 +1116,6 @@ async function submitNewWhmcsTicket(e) {
   });
   const data = await res.json();
   if (res.ok) {
-<<<<<<< HEAD
     const ticketRef = data.tid || data.id;
     if (data.id) {
       WHMCS_SEEN_TICKETS.set(String(data.id), { status: 'Open', lastreply: '' });
@@ -1242,11 +1154,6 @@ async function submitNewWhmcsTicket(e) {
     showToast(`Ticket #${ticketRef} created${waContext && notifyWaClient ? ' & client notified on WhatsApp' : ''}!`);
     await openTicketDetail(data.id);
     await pollWhmcsNewTickets(false);
-=======
-    showToast(`Ticket #${data.tid || data.id} created!`);
-    await openTicketDetail(data.id);
-    await pollNow();
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
   } else {
     btn.disabled = false;
     btn.textContent = 'Create Ticket';

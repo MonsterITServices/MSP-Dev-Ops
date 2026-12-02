@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 FROM python:3.12-slim AS css-builder
 
 WORKDIR /build
@@ -19,8 +18,6 @@ COPY static /build/static
 
 RUN /usr/local/bin/tailwindcss -c /build/tailwind.config.js -i /build/tailwind.input.css -o /build/tailwind.css --minify
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 FROM python:3.12-slim
 
 WORKDIR /app
@@ -44,7 +41,6 @@ COPY --chown=monsterops:monsterops rustdesk_api.py /app/rustdesk_api.py
 COPY --chown=monsterops:monsterops whmcs_api.py /app/whmcs_api.py
 COPY --chown=monsterops:monsterops unifi_api.py /app/unifi_api.py
 COPY --chown=monsterops:monsterops email_api.py /app/email_api.py
-<<<<<<< HEAD
 COPY --chown=monsterops:monsterops xcitium_api.py /app/xcitium_api.py
 COPY --chown=monsterops:monsterops service_status_api.py /app/service_status_api.py
 COPY --chown=monsterops:monsterops whatsapp_api.py /app/whatsapp_api.py
@@ -56,10 +52,6 @@ COPY --chown=monsterops:monsterops img /app/img
 COPY --chown=monsterops:monsterops index.html /app/index.html
 COPY --chown=monsterops:monsterops static /app/static
 COPY --from=css-builder --chown=monsterops:monsterops /build/tailwind.css /app/static/css/tailwind.css
-=======
-COPY --chown=monsterops:monsterops index.html /app/index.html
-COPY --chown=monsterops:monsterops static /app/static
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
 USER 10001:10001
 EXPOSE 8050

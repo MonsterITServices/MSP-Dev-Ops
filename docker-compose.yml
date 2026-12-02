@@ -29,7 +29,6 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-<<<<<<< HEAD
 
   waha:
     image: devlikeapro/waha:latest
@@ -40,9 +39,9 @@ services:
       - WAHA_NOWEB_WA_VERSION=auto-web
       - WHATSAPP_START_SESSION=default
       - WHATSAPP_RESTART_ALL_SESSIONS=True
-      - WHATSAPP_HOOK_URL=http://monster-ops:8050/api/whatsapp/webhook/bridge
-      - WHATSAPP_HOOK_EVENTS=message.any,message.ack
-      - WAHA_API_KEY=${WAHA_API_KEY:?Set WAHA_API_KEY in .env}
+      - "WHATSAPP_HOOK_URL=http://monster-ops:8050/api/whatsapp/webhook/bridge"
+      - "WHATSAPP_HOOK_EVENTS=message.any,message.ack"
+      - "WAHA_API_KEY=${WAHA_API_KEY:?Set WAHA_API_KEY in .env}"
       - WHATSAPP_SWAGGER_ENABLED=false
     volumes:
       - ./waha_sessions:/app/.sessions
@@ -51,5 +50,3 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a

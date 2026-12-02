@@ -43,15 +43,12 @@ class TicketCreatePayload(BaseModel):
     email: Optional[str] = ""
 
 
-<<<<<<< HEAD
 class TicketMergePayload(BaseModel):
     ticketid: int
     mergeticketids: List[int]
     newsubject: Optional[str] = ""
 
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 def _as_list(val: Any) -> List[Dict[str, Any]]:
     if isinstance(val, list):
         return val
@@ -63,7 +60,6 @@ def _as_list(val: Any) -> List[Dict[str, Any]]:
 def register_whmcs(app, get_db, require_session):
     def _ensure_table():
         conn = get_db()
-<<<<<<< HEAD
         try:
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS whmcs_config (
@@ -78,36 +74,16 @@ def register_whmcs(app, get_db, require_session):
             conn.commit()
         finally:
             conn.close()
-=======
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS whmcs_config (
-                id INTEGER PRIMARY KEY CHECK (id = 1),
-                api_url TEXT DEFAULT 'https://www.monster-it.co.uk/includes/api.php',
-                identifier TEXT DEFAULT '',
-                secret TEXT DEFAULT '',
-                admin_user TEXT DEFAULT ''
-            )
-        """)
-        conn.execute("INSERT OR IGNORE INTO whmcs_config (id) VALUES (1)")
-        conn.commit()
-        conn.close()
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
     _ensure_table()
 
     def _get_cfg() -> Dict[str, str]:
         conn = get_db()
-<<<<<<< HEAD
         try:
             row = conn.execute("SELECT * FROM whmcs_config WHERE id=1").fetchone()
             return dict(row) if row else {"api_url": "", "identifier": "", "secret": "", "admin_user": ""}
         finally:
             conn.close()
-=======
-        row = conn.execute("SELECT * FROM whmcs_config WHERE id=1").fetchone()
-        conn.close()
-        return dict(row) if row else {"api_url": "", "identifier": "", "secret": "", "admin_user": ""}
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
     async def _call_whmcs(action: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         cfg = _get_cfg()
@@ -128,11 +104,7 @@ def register_whmcs(app, get_db, require_session):
                 if v is not None and v != "":
                     payload[k] = v
 
-<<<<<<< HEAD
         async with httpx.AsyncClient(verify=True, timeout=20.0) as client:
-=======
-        async with httpx.AsyncClient(verify=False, timeout=20.0) as client:
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
             try:
                 r = await client.post(cfg["api_url"], data=payload)
             except Exception as e:
@@ -165,7 +137,6 @@ def register_whmcs(app, get_db, require_session):
         new_id = req.identifier.strip() if req.identifier and req.identifier.strip() else cfg.get("identifier", "")
         new_sec = req.secret.strip() if req.secret and req.secret.strip() else cfg.get("secret", "")
         conn = get_db()
-<<<<<<< HEAD
         try:
             conn.execute(
                 "UPDATE whmcs_config SET api_url=?, identifier=?, secret=?, admin_user=? WHERE id=1",
@@ -174,14 +145,6 @@ def register_whmcs(app, get_db, require_session):
             conn.commit()
         finally:
             conn.close()
-=======
-        conn.execute(
-            "UPDATE whmcs_config SET api_url=?, identifier=?, secret=?, admin_user=? WHERE id=1",
-            (req.api_url.strip(), new_id, new_sec, (req.admin_user or "").strip())
-        )
-        conn.commit()
-        conn.close()
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
         return {"status": "saved", "configured": bool(new_id and new_sec)}
 
     @router.get("/api/whmcs/departments")
@@ -199,7 +162,6 @@ def register_whmcs(app, get_db, require_session):
         tickets = _as_list((data.get("tickets") or {}).get("ticket"))
         return {"tickets": tickets, "total": data.get("totalresults", len(tickets))}
 
-<<<<<<< HEAD
     @router.post("/api/whmcs/tickets/merge")
     async def merge_tickets(req: TicketMergePayload, sess: Dict = Depends(require_session)):
         master_id = int(req.ticketid)
@@ -223,8 +185,6 @@ def register_whmcs(app, get_db, require_session):
             "merged_ids": merge_ids,
         }
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
     @router.get("/api/whmcs/tickets/{ticket_id}")
     async def get_ticket_detail(ticket_id: int, sess: Dict = Depends(require_session)):
         data = await _call_whmcs("GetTicket", {"ticketid": ticket_id})

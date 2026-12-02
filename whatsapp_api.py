@@ -89,10 +89,11 @@ def _normalize_chat_id(raw: Any) -> str:
     if not val:
         return ""
     if "@g.us" in val:
-        return val
+        grp_base = val.split("@g.us", 1)[0].split(":")[0].strip()
+        return f"{grp_base}@g.us" if grp_base else ""
     if "@lid" in val:
-        lid_num = val.split("@")[0].split(":")[0]
-        return f"{lid_num}@lid"
+        lid_num = val.split("@")[0].split(":")[0].strip()
+        return f"{lid_num}@lid" if lid_num else ""
     val = val.split("@")[0].split(":")[0]
     digits = re.sub(r"\D+", "", val)
     if digits.startswith("0") and len(digits) == 11:
@@ -141,8 +142,8 @@ def _extract_canonical_msg_id(payload: Any) -> str:
 
     if raw_id and (raw_id.startswith("true_") or raw_id.startswith("false_")):
         parts = raw_id.split("_")
-        if len(parts) >= 3 and parts[-1]:
-            return parts[-1]
+        if len(parts) >= 3 and parts[2]:
+            return parts[2]
     return raw_id or f"br_{secrets.token_hex(8)}"
 
 
@@ -151,6 +152,60 @@ def _extract_raw_msg_id(payload: Any) -> str:
         raw = _extract_str_id(payload.get("id")).strip()
         if raw:
             return raw
+    return ""
+
+
+def _extract_bridge_chat_jid(payload: Dict[str, Any], from_me: bool, me_data: Optional[Dict[str, Any]] = None) -> str:
+    """Resolve the true conversation JID (@g.us for groups, remote peer for DMs) from WAHA payloads."""
+    if not isinstance(payload, dict):
+        return ""
+
+    raw_data = payload.get("_data") if isinstance(payload.get("_data"), dict) else {}
+    info = raw_data.get("Info") if isinstance(raw_data.get("Info"), dict) else {}
+    key = raw_data.get("key") if isinstance(raw_data.get("key"), dict) else {}
+
+    # 1. Engine-authoritative conversation JID (GOWS Info.Chat / NOWEB key.remoteJid)
+    for direct in (info.get("Chat"), key.get("remoteJid"), payload.get("chatId")):
+        s = _extract_str_id(direct).strip()
+        if s:
+            return s
+
+    # 2. Parse WAHA serialized message ID: {true|false}_{chatId}_{msgId}[_{participant}]
+    raw_msg_id = _extract_str_id(payload.get("id")).strip()
+    id_chat = ""
+    if raw_msg_id.startswith(("true_", "false_")):
+        parts = raw_msg_id.split("_")
+        if len(parts) >= 3 and "@" in parts[1]:
+            id_chat = parts[1].strip()
+
+    p_from = _extract_str_id(payload.get("from")).strip()
+    p_to = _extract_str_id(payload.get("to")).strip()
+
+    # 3. Group chats ALWAYS use the @g.us JID regardless of fromMe
+    for cand in (id_chat, p_from, p_to):
+        if "@g.us" in cand:
+            return cand
+
+    if id_chat:
+        return id_chat
+
+    # 4. For 1:1 DMs, avoid matching the connected account's own JID/LID when from/to are inverted
+    me_norms = set()
+    if isinstance(me_data, dict):
+        for k in ("id", "lid"):
+            n = _normalize_chat_id(me_data.get(k))
+            if n:
+                me_norms.add(n)
+
+    preferred = [p_to, p_from] if from_me else [p_from, p_to]
+    if me_norms:
+        for cand in preferred:
+            if cand and _normalize_chat_id(cand) not in me_norms:
+                return cand
+
+    for cand in preferred:
+        if cand:
+            return cand
     return ""
 
 
@@ -305,6 +360,8 @@ def register_whatsapp(app, get_db, require_session):
     bridge_sync_lock = asyncio.Lock()
     lid_cache: Dict[str, str] = {}
     lid_cache_state: Dict[str, float] = {"last_ts": 0.0}
+    group_name_cache: Dict[str, str] = {}
+    group_cache_state: Dict[str, float] = {"last_ts": 0.0}
     contacts_sync_state: Dict[str, float] = {"last_ts": 0.0}
     media_purge_state: Dict[str, float] = {"last_ts": 0.0}
     bg_sync_task: Optional[asyncio.Task] = None
@@ -546,6 +603,32 @@ def register_whatsapp(app, get_db, require_session):
         except Exception:
             pass
 
+    async def _refresh_group_names(client: httpx.AsyncClient, cfg: Dict[str, str], force: bool = False):
+        now = time.time()
+        if not force and (now - group_cache_state["last_ts"]) < 120.0:
+            return
+        b_url = (cfg.get("bridge_url") or "http://waha:3000").strip().rstrip("/")
+        b_sess = (cfg.get("bridge_session") or "default").strip()
+        try:
+            r = await client.get(
+                f"{b_url}/api/{b_sess}/groups",
+                headers=_bridge_headers(cfg),
+                params={"limit": 200, "offset": 0}
+            )
+            if r.status_code == 200:
+                payload = r.json()
+                items = payload if isinstance(payload, list) else (list(payload.values()) if isinstance(payload, dict) else [])
+                for g in items:
+                    if not isinstance(g, dict):
+                        continue
+                    gid = _normalize_chat_id(g.get("id") or g.get("JID") or g.get("jid"))
+                    subj = str(g.get("subject") or g.get("Name") or g.get("name") or "").strip()
+                    if gid.endswith("@g.us") and subj:
+                        group_name_cache[gid] = subj
+                group_cache_state["last_ts"] = now
+        except Exception:
+            pass
+
     async def _resolve_lid_to_pn(client: httpx.AsyncClient, cfg: Dict[str, str], lid_cid: str) -> str:
         if not lid_cid.endswith("@lid"):
             return lid_cid
@@ -703,11 +786,19 @@ def register_whatsapp(app, get_db, require_session):
 
             existing = conn.execute("SELECT * FROM whatsapp_chats WHERE chat_id=?", (chat_id,)).fetchone()
             phone_disp = _format_phone_display(chat_id)
+            is_grp = 1 if "@g.us" in chat_id else 0
+            grp_title = group_name_cache.get(chat_id, "") if is_grp else ""
 
             if inserted:
                 preview = body.strip() if body.strip() else f"[{msg_type.upper()}] {media_orig_name}".strip()
-                is_grp = 1 if "@g.us" in chat_id else 0
-                resolved_name = (contact_name or (existing["display_name"] if existing else "") or phone_disp).strip()
+                if is_grp:
+                    resolved_name = (
+                        grp_title
+                        or (existing["display_name"] if existing and existing["display_name"] != phone_disp else "")
+                        or phone_disp
+                    ).strip()
+                else:
+                    resolved_name = (contact_name or (existing["display_name"] if existing else "") or phone_disp).strip()
 
                 if existing:
                     if direction == "out":
@@ -740,8 +831,11 @@ def register_whatsapp(app, get_db, require_session):
                             (1 if (direction == "in" and bump_unread) else 0)
                         )
                     )
-            elif existing and contact_name and (not existing["display_name"] or existing["display_name"] == phone_disp):
-                conn.execute("UPDATE whatsapp_chats SET display_name=? WHERE chat_id=?", (contact_name.strip(), chat_id))
+            elif existing:
+                if is_grp and grp_title and (not existing["display_name"] or existing["display_name"] == phone_disp):
+                    conn.execute("UPDATE whatsapp_chats SET display_name=? WHERE chat_id=?", (grp_title, chat_id))
+                elif not is_grp and contact_name and (not existing["display_name"] or existing["display_name"] == phone_disp):
+                    conn.execute("UPDATE whatsapp_chats SET display_name=? WHERE chat_id=?", (contact_name.strip(), chat_id))
 
             conn.commit()
             return inserted
@@ -761,6 +855,7 @@ def register_whatsapp(app, get_db, require_session):
 
         async with httpx.AsyncClient(timeout=20.0) as client:
             await _refresh_lid_cache(client, cfg, force=force)
+            await _refresh_group_names(client, cfg, force=force)
             try:
                 r = await client.get(
                     f"{b_url}/api/contacts/all",
@@ -849,9 +944,14 @@ def register_whatsapp(app, get_db, require_session):
                     conn.execute(
                         """UPDATE whatsapp_chats
                            SET display_name=?
-                           WHERE chat_id=? AND (display_name='' OR display_name=phone_display OR display_name=chat_id)""",
+                           WHERE chat_id=? AND is_group=0 AND (display_name='' OR display_name=phone_display OR display_name=chat_id)""",
                         (best_label, c["chat_id"])
                     )
+            for gid, gsubj in group_name_cache.items():
+                conn.execute(
+                    "UPDATE whatsapp_chats SET display_name=? WHERE chat_id=? AND is_group=1",
+                    (gsubj, gid)
+                )
             conn.commit()
         finally:
             conn.close()
@@ -895,6 +995,7 @@ def register_whatsapp(app, get_db, require_session):
                     return 0, sess_status, bridge_sync_state["error"]
 
                 await _refresh_lid_cache(client, cfg, force=force)
+                await _refresh_group_names(client, cfg, force=force)
 
                 chats_payload: List[Dict[str, Any]] = []
                 try:
@@ -971,7 +1072,6 @@ def register_whatsapp(app, get_db, require_session):
                     chat_meta = item.get("_chat") if isinstance(item.get("_chat"), dict) else {}
                     lm_ts = _normalize_ts(last_msg.get("timestamp") or chat_meta.get("timestamp") or 0) if (last_msg.get("timestamp") or chat_meta.get("timestamp")) else 0
 
-                    # Respect locally hidden chats unless a newer message arrived after hiding
                     if cid in hidden_map:
                         if lm_ts <= hidden_map[cid]:
                             continue
@@ -979,11 +1079,13 @@ def register_whatsapp(app, get_db, require_session):
                         hidden_map.pop(cid, None)
 
                     phone_disp = _format_phone_display(cid)
+                    is_grp = 1 if "@g.us" in cid else 0
                     raw_name = (item.get("name") or chat_meta.get("name") or "").strip()
+                    if is_grp and group_name_cache.get(cid):
+                        raw_name = group_name_cache[cid]
                     if orig_lid and raw_name == orig_lid.split("@")[0]:
                         raw_name = ""
                     name = raw_name or phone_disp
-                    is_grp = 1 if "@g.us" in cid else 0
 
                     lm_body = (last_msg.get("body") or "").strip()
                     if not lm_body and last_msg.get("hasMedia"):
@@ -1034,7 +1136,10 @@ def register_whatsapp(app, get_db, require_session):
 
                     existing = conn.execute("SELECT * FROM whatsapp_chats WHERE chat_id=?", (cid,)).fetchone()
                     if existing:
-                        final_name = existing["display_name"] if (existing["display_name"] and existing["display_name"] != phone_disp and name == phone_disp) else name
+                        if is_grp and group_name_cache.get(cid):
+                            final_name = group_name_cache[cid]
+                        else:
+                            final_name = existing["display_name"] if (existing["display_name"] and existing["display_name"] != phone_disp and name == phone_disp) else name
                         final_ts = max(existing["last_ts"], lm_ts)
                         final_msg = lm_body[:240] if (lm_body and lm_ts >= existing["last_ts"]) else existing["last_message"]
 
@@ -1110,6 +1215,7 @@ def register_whatsapp(app, get_db, require_session):
         jid = _target_jid(chat_id)
         encoded_jid = urllib.parse.quote(jid, safe="")
         count = 0
+        is_grp = "@g.us" in chat_id
         media_cutoff = int(time.time()) - (MEDIA_RETENTION_DAYS * 86400)
 
         conn_check = get_db()
@@ -1173,6 +1279,9 @@ def register_whatsapp(app, get_db, require_session):
                 raw_data = m.get("_data") if isinstance(m.get("_data"), dict) else {}
                 info = raw_data.get("Info") if isinstance(raw_data.get("Info"), dict) else {}
                 notify_name = str(info.get("PushName") or raw_data.get("notifyName") or "").strip()
+                if is_grp and not from_me and not notify_name:
+                    part = _normalize_chat_id(m.get("participant") or info.get("Sender") or "")
+                    notify_name = _format_phone_display(part) if part else "Group Member"
                 sender = "WhatsApp" if from_me else (notify_name or _format_phone_display(chat_id))
                 status = _map_waha_ack(m.get("ack"), from_me)
                 rt_id, rt_sender, rt_body = _extract_quoted_info(m)
@@ -1189,7 +1298,7 @@ def register_whatsapp(app, get_db, require_session):
                     media_file=media_file,
                     media_mime=media_mime,
                     media_orig_name=media_orig,
-                    contact_name="" if from_me else notify_name,
+                    contact_name="" if (from_me or is_grp) else notify_name,
                     bump_unread=False,
                     raw_msg_id=raw_id,
                     reply_to_id=rt_id,
@@ -1351,6 +1460,7 @@ def register_whatsapp(app, get_db, require_session):
 
         event = data.get("event")
         payload = data.get("payload", {})
+        me_data = data.get("me") if isinstance(data.get("me"), dict) else None
 
         if event == "message.ack" and isinstance(payload, dict):
             wa_msg_id = _extract_canonical_msg_id(payload)
@@ -1358,7 +1468,7 @@ def register_whatsapp(app, get_db, require_session):
             from_me = bool(payload.get("fromMe", False))
             ack_val = payload.get("ack")
             new_status = _map_waha_ack(ack_val, from_me)
-            peer_raw = _extract_str_id(payload.get("to") if from_me else payload.get("from"))
+            peer_raw = _extract_bridge_chat_jid(payload, from_me, me_data)
             chat_id = _normalize_chat_id(peer_raw)
             if chat_id.endswith("@lid") and chat_id in lid_cache:
                 chat_id = lid_cache[chat_id]
@@ -1382,7 +1492,7 @@ def register_whatsapp(app, get_db, require_session):
 
         if event in ("message", "message.any") and isinstance(payload, dict):
             from_me = bool(payload.get("fromMe", False))
-            raw_peer = _extract_str_id(payload.get("to") if from_me else payload.get("from"))
+            raw_peer = _extract_bridge_chat_jid(payload, from_me, me_data)
             if not raw_peer or "status@broadcast" in raw_peer or "@newsletter" in raw_peer:
                 return {"status": "ignored"}
 
@@ -1391,6 +1501,7 @@ def register_whatsapp(app, get_db, require_session):
                 return {"status": "ignored"}
 
             cfg = _get_cfg()
+            is_grp = "@g.us" in chat_id
             orig_lid = chat_id if chat_id.endswith("@lid") else ""
             media_file = ""
             media_mime = ""
@@ -1406,6 +1517,12 @@ def register_whatsapp(app, get_db, require_session):
                         chat_id = alt_pn
                     else:
                         chat_id = await _resolve_lid_to_pn(client, cfg, orig_lid)
+                        if chat_id.endswith("@lid"):
+                            await _refresh_lid_cache(client, cfg, force=True)
+                            chat_id = lid_cache.get(orig_lid, chat_id)
+
+                if is_grp and chat_id not in group_name_cache:
+                    await _refresh_group_names(client, cfg, force=True)
 
                 if has_media and media_obj:
                     dl = await _download_bridge_media(client, cfg, media_obj)
@@ -1427,6 +1544,9 @@ def register_whatsapp(app, get_db, require_session):
             raw_data = payload.get("_data") if isinstance(payload.get("_data"), dict) else {}
             info = raw_data.get("Info") if isinstance(raw_data.get("Info"), dict) else {}
             notify_name = str(info.get("PushName") or raw_data.get("notifyName") or "").strip()
+            if is_grp and not from_me and not notify_name:
+                part = _normalize_chat_id(payload.get("participant") or info.get("Sender") or "")
+                notify_name = _format_phone_display(part) if part else "Group Member"
             rt_id, rt_sender, rt_body = _extract_quoted_info(payload)
 
             _store_message(
@@ -1441,7 +1561,7 @@ def register_whatsapp(app, get_db, require_session):
                 media_file=media_file,
                 media_mime=media_mime,
                 media_orig_name=media_orig,
-                contact_name="" if from_me else notify_name,
+                contact_name="" if (from_me or is_grp) else notify_name,
                 bump_unread=not from_me,
                 merge_from_lid=orig_lid,
                 raw_msg_id=raw_id,
@@ -1634,6 +1754,7 @@ def register_whatsapp(app, get_db, require_session):
             conn.close()
         bridge_sync_state["last_ts"] = 0.0
         contacts_sync_state["last_ts"] = 0.0
+        group_cache_state["last_ts"] = 0.0
         return {"status": "saved"}
 
     @router.post("/api/whatsapp/media/purge")

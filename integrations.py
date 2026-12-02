@@ -235,7 +235,6 @@ def register_integrations(app, get_db, get_settings_dict, require_session, cache
     from email_api import register_email
     register_email(app, get_db, require_session)
 
-<<<<<<< HEAD
     from xcitium_api import register_xcitium
     register_xcitium(app, get_db, require_session)
 
@@ -255,7 +254,3 @@ def register_integrations(app, get_db, get_settings_dict, require_session, cache
         app.mount("/img", StaticFiles(directory="/app/img"), name="img")
     elif os.path.isdir("/app/static/img"):
         app.mount("/img", StaticFiles(directory="/app/static/img"), name="img")
-=======
-    if os.path.isdir("/app/static"):
-        app.mount("/static", StaticFiles(directory="/app/static"), name="static")
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a

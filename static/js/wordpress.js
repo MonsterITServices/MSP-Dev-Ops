@@ -30,11 +30,7 @@ function renderSites() {
           <div class="flex items-center justify-between mb-2">
             <div class="flex items-center gap-2">
               <span class="w-2.5 h-2.5 rounded-full ${site.online ? 'bg-emerald-500' : 'bg-rose-500'}"></span>
-<<<<<<< HEAD
               <a href="${safeHref(site.url)}" target="_blank" rel="noopener noreferrer" class="font-bold text-white hover:underline">${escapeHtml(site.name)}</a>
-=======
-              <a href="${escapeHtml(site.url)}" target="_blank" class="font-bold text-white hover:underline">${escapeHtml(site.name)}</a>
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
               <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">${escapeHtml(site.hosting_provider)}</span>
             </div>
             <button onclick="deleteSite(${Number(site.id)})" class="text-xs text-slate-500 hover:text-rose-400">✕ Remove</button>
@@ -85,11 +81,7 @@ function renderSites() {
               Update Core
             </button>
           ` : ''}
-<<<<<<< HEAD
           <a href="${safeHref(site.url)}/wp-admin" target="_blank" rel="noopener noreferrer" class="ml-auto text-xs text-slate-400 hover:text-white">WP Admin ↗</a>
-=======
-          <a href="${escapeHtml(site.url)}/wp-admin" target="_blank" class="ml-auto text-xs text-slate-400 hover:text-white">WP Admin ↗</a>
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
         </div>
       </div>
     `;
@@ -214,11 +206,7 @@ function render20iPackages() {
       ? ''
       : (alreadyMonitored
           ? `<span class="px-2 py-1.5 bg-slate-900 text-emerald-400 border border-emerald-800/50 rounded text-[11px] font-semibold whitespace-nowrap">✓ WP</span>`
-<<<<<<< HEAD
           : `<button onclick="import20iToWp(decodeURIComponent('${safeJsArg(p.name)}'), decodeURIComponent('${safeJsArg(p.id)}'))" title="Import into WordPress Fleet" class="px-2 py-1.5 bg-blue-600/20 text-blue-300 border border-blue-600/40 hover:bg-blue-600 hover:text-white rounded font-semibold whitespace-nowrap">+ WP</button>`);
-=======
-          : `<button onclick="import20iToWp('${escapeHtml(p.name)}', '${escapeHtml(p.id)}')" title="Import into WordPress Fleet" class="px-2 py-1.5 bg-blue-600/20 text-blue-300 border border-blue-600/40 hover:bg-blue-600 hover:text-white rounded font-semibold whitespace-nowrap">+ WP</button>`);
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
     return `
     <div class="card p-3 flex items-center justify-between gap-2 text-xs">
@@ -228,11 +216,7 @@ function render20iPackages() {
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         ${importBtn}
-<<<<<<< HEAD
         <button onclick="launch20iSSO(decodeURIComponent('${safeJsArg(p.id)}'))" class="px-2.5 py-1.5 bg-emerald-600/20 text-emerald-300 border border-emerald-600/40 hover:bg-emerald-600 hover:text-white rounded font-semibold whitespace-nowrap">
-=======
-        <button onclick="launch20iSSO('${escapeHtml(p.id)}')" class="px-2.5 py-1.5 bg-emerald-600/20 text-emerald-300 border border-emerald-600/40 hover:bg-emerald-600 hover:text-white rounded font-semibold whitespace-nowrap">
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
           StackCP ↗
         </button>
       </div>

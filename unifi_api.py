@@ -1,23 +1,14 @@
-<<<<<<< HEAD
 import time
 import asyncio
 import httpx
 from typing import Dict, Any, List, Optional, Tuple
-=======
-import asyncio
-import httpx
-from typing import Dict, Any, List, Optional
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 
 UNIFI_BASE = "https://api.ui.com"
-<<<<<<< HEAD
 DEFAULT_OMADA_BASE = "https://euw1-omada-northbound.tplinkcloud.com"
 DEFAULT_OMADA_PORTAL = "https://omada.tplinkcloud.com"
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 router = APIRouter()
 
 
@@ -25,7 +16,6 @@ class UnifiConfigPayload(BaseModel):
     api_key: str
 
 
-<<<<<<< HEAD
 class OmadaControllerPayload(BaseModel):
     label: str
     controller_mode: str = "cloud_account"  # 'cloud_account' | 'organization'
@@ -102,30 +92,6 @@ def register_unifi(app, get_db, require_session):
 
     # --- UBIQUITI UNIFI HELPERS ---
     async def _fetch_unifi_pages(client: httpx.AsyncClient, path: str, api_key: str) -> List[Dict[str, Any]]:
-=======
-def register_unifi(app, get_db, require_session):
-    def _ensure_table():
-        conn = get_db()
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS unifi_config (
-                id INTEGER PRIMARY KEY CHECK (id = 1),
-                api_key TEXT DEFAULT ''
-            )
-        """)
-        conn.execute("INSERT OR IGNORE INTO unifi_config (id) VALUES (1)")
-        conn.commit()
-        conn.close()
-
-    _ensure_table()
-
-    def _get_api_key() -> str:
-        conn = get_db()
-        row = conn.execute("SELECT api_key FROM unifi_config WHERE id=1").fetchone()
-        conn.close()
-        return (row["api_key"] or "").strip() if row else ""
-
-    async def _fetch_all_pages(client: httpx.AsyncClient, path: str, api_key: str) -> List[Dict[str, Any]]:
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
         headers = {"X-API-KEY": api_key, "Accept": "application/json"}
         items: List[Dict[str, Any]] = []
         next_token: Optional[str] = None
@@ -152,7 +118,6 @@ def register_unifi(app, get_db, require_session):
 
         return items
 
-<<<<<<< HEAD
     async def _collect_unifi_data(api_key: str) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]], int]:
         async with httpx.AsyncClient(timeout=20.0) as client:
             raw_hosts, raw_sites, raw_dev_groups = await asyncio.gather(
@@ -574,11 +539,6 @@ def register_unifi(app, get_db, require_session):
     @router.get("/api/unifi/config")
     async def get_unifi_config(sess: Dict = Depends(require_session)):
         return {"configured": bool(_get_unifi_api_key())}
-=======
-    @router.get("/api/unifi/config")
-    async def get_unifi_config(sess: Dict = Depends(require_session)):
-        return {"configured": bool(_get_api_key())}
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
     @router.post("/api/unifi/config")
     async def save_unifi_config(req: UnifiConfigPayload, sess: Dict = Depends(require_session)):
@@ -586,7 +546,6 @@ def register_unifi(app, get_db, require_session):
         if not key:
             raise HTTPException(status_code=400, detail="API key cannot be empty.")
         conn = get_db()
-<<<<<<< HEAD
         try:
             conn.execute("UPDATE unifi_config SET api_key=? WHERE id=1", (key,))
             conn.commit()
@@ -671,16 +630,6 @@ def register_unifi(app, get_db, require_session):
             return metrics_cache["data"]
 
         api_key = _get_unifi_api_key()
-=======
-        conn.execute("UPDATE unifi_config SET api_key=? WHERE id=1", (key,))
-        conn.commit()
-        conn.close()
-        return {"status": "saved", "configured": True}
-
-    @router.get("/api/unifi/metrics")
-    async def get_unifi_isp_metrics(sess: Dict = Depends(require_session)):
-        api_key = _get_api_key()
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
         if not api_key:
             return {"available": False, "by_host": {}, "by_site": {}}
 
@@ -705,10 +654,6 @@ def register_unifi(app, get_db, require_session):
                     periods = entry.get("periods") or []
                     points: List[Dict[str, Any]] = []
 
-<<<<<<< HEAD
-=======
-                    # Last 48 intervals = last 4 hours at 5-minute resolution
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
                     for p in periods[-48:]:
                         wan = (p.get("data") or {}).get("wan") or {}
                         avg_lat = wan.get("avgLatency")
@@ -738,7 +683,6 @@ def register_unifi(app, get_db, require_session):
         except Exception:
             return {"available": False, "by_host": {}, "by_site": {}}
 
-<<<<<<< HEAD
         result = {"available": True, "by_host": by_host, "by_site": by_site}
         metrics_cache["ts"] = time.time()
         metrics_cache["data"] = result
@@ -761,16 +705,6 @@ def register_unifi(app, get_db, require_session):
                 "configured": False,
                 "unifi_configured": False,
                 "omada_configured": False,
-=======
-        return {"available": True, "by_host": by_host, "by_site": by_site}
-
-    @router.get("/api/unifi/overview")
-    async def get_unifi_overview(sess: Dict = Depends(require_session)):
-        api_key = _get_api_key()
-        if not api_key:
-            return {
-                "configured": False,
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
                 "hosts": [],
                 "sites": [],
                 "devices": [],
@@ -784,7 +718,6 @@ def register_unifi(app, get_db, require_session):
                 }
             }
 
-<<<<<<< HEAD
         hosts: List[Dict[str, Any]] = []
         sites: List[Dict[str, Any]] = []
         devices: List[Dict[str, Any]] = []
@@ -830,91 +763,6 @@ def register_unifi(app, get_db, require_session):
             "configured": True,
             "unifi_configured": unifi_configured,
             "omada_configured": omada_configured,
-=======
-        async with httpx.AsyncClient(timeout=20.0) as client:
-            raw_hosts, raw_sites, raw_dev_groups = await asyncio.gather(
-                _fetch_all_pages(client, "/v1/hosts", api_key),
-                _fetch_all_pages(client, "/v1/sites", api_key),
-                _fetch_all_pages(client, "/v1/devices", api_key)
-            )
-
-        hosts: List[Dict[str, Any]] = []
-        host_name_map: Dict[str, str] = {}
-
-        for h in raw_hosts:
-            hid = str(h.get("id") or "")
-            reported = h.get("reportedState") or {}
-            hw = reported.get("hardware") or {}
-            name = reported.get("name") or h.get("type") or hid
-            host_name_map[hid] = name
-            state = str(reported.get("state") or "").lower()
-            online = state in ("connected", "online", "ready") or bool(reported.get("ip"))
-
-            hosts.append({
-                "id": hid,
-                "name": name,
-                "model": hw.get("shortname") or hw.get("name") or h.get("type") or "Console",
-                "ip": reported.get("ip") or h.get("ipAddress") or "-",
-                "firmware": reported.get("version") or hw.get("firmwareVersion") or "-",
-                "state": reported.get("state") or ("connected" if online else "offline"),
-                "online": online,
-                "owner": bool(h.get("owner")),
-                "console_url": f"https://unifi.ui.com/consoles/{hid}" if hid else "https://unifi.ui.com"
-            })
-
-        sites: List[Dict[str, Any]] = []
-        for s in raw_sites:
-            meta = s.get("meta") or {}
-            stats = s.get("statistics") or {}
-            counts = stats.get("counts") or {}
-            isp = stats.get("ispInfo") or {}
-            hid = str(s.get("hostId") or "")
-            sites.append({
-                "id": str(s.get("siteId") or ""),
-                "host_id": hid,
-                "host_name": host_name_map.get(hid, hid),
-                "name": meta.get("desc") or meta.get("name") or "Default",
-                "isp": isp.get("name") or "-",
-                "total_devices": counts.get("totalDevice", 0),
-                "offline_devices": counts.get("offlineDevice", 0),
-                "wifi_clients": counts.get("wifiClient", 0),
-                "wired_clients": counts.get("wiredClient", 0),
-                "critical_alerts": counts.get("criticalNotification", 0),
-                "console_url": f"https://unifi.ui.com/consoles/{hid}" if hid else "https://unifi.ui.com"
-            })
-
-        devices: List[Dict[str, Any]] = []
-        updates_available = 0
-        for grp in raw_dev_groups:
-            hid = str(grp.get("hostId") or "")
-            hname = grp.get("hostName") or host_name_map.get(hid, hid)
-            for d in (grp.get("devices") or []):
-                fw_status = str(d.get("firmwareStatus") or "")
-                has_update = fw_status.lower() == "updateavailable"
-                if has_update:
-                    updates_available += 1
-                st = str(d.get("status") or "").lower()
-                devices.append({
-                    "id": str(d.get("id") or d.get("mac") or ""),
-                    "host_id": hid,
-                    "host_name": hname,
-                    "name": d.get("name") or d.get("model") or d.get("mac") or "Device",
-                    "model": d.get("shortname") or d.get("model") or "-",
-                    "product_line": d.get("productLine") or "network",
-                    "ip": d.get("ip") or "-",
-                    "mac": d.get("mac") or "-",
-                    "version": d.get("version") or "-",
-                    "firmware_status": fw_status,
-                    "has_update": has_update,
-                    "online": st == "online",
-                    "status": d.get("status") or "unknown"
-                })
-
-        devices.sort(key=lambda x: (not x["online"], x["host_name"].lower(), x["name"].lower()))
-
-        return {
-            "configured": True,
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
             "hosts": hosts,
             "sites": sites,
             "devices": devices,
@@ -927,11 +775,8 @@ def register_unifi(app, get_db, require_session):
                 "updates_available": updates_available
             }
         }
-<<<<<<< HEAD
         overview_cache["ts"] = time.time()
         overview_cache["data"] = result
         return result
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
     app.include_router(router)

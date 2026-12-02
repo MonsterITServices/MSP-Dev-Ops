@@ -1,15 +1,8 @@
-<<<<<<< HEAD
 let UNIFI_DATA = { configured: false, unifi_configured: false, omada_configured: false, hosts: [], sites: [], devices: [], stats: {} };
 let UNIFI_METRICS = { by_host: {}, by_site: {} };
 let UNIFI_TAB = 'hosts';
 let UNIFI_DEVICE_HOST = 'ALL';
 let UNIFI_VENDOR_FILTER = 'all'; // 'all' | 'unifi' | 'omada'
-=======
-let UNIFI_DATA = { configured: false, hosts: [], sites: [], devices: [], stats: {} };
-let UNIFI_METRICS = { by_host: {}, by_site: {} };
-let UNIFI_TAB = 'hosts';
-let UNIFI_DEVICE_HOST = 'ALL';
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
 async function loadUnifiOverview() {
   try {
@@ -27,7 +20,6 @@ async function loadUnifiOverview() {
       };
     }
     const st = UNIFI_DATA.stats || {};
-<<<<<<< HEAD
     const navCount = document.getElementById('nav-count-unifi');
     const summaryEl = document.getElementById('unifi-summary');
     if (navCount) {
@@ -38,12 +30,6 @@ async function loadUnifiOverview() {
         ? `(${st.online_hosts}/${st.total_hosts} controllers • ${st.online_devices}/${st.total_devices} devices${st.updates_available ? ` • ${st.updates_available} FW updates` : ''})`
         : '(API keys not configured)';
     }
-=======
-    document.getElementById('nav-count-unifi').textContent = UNIFI_DATA.configured ? `${st.online_hosts || 0}/${st.total_hosts || 0}` : 'Setup';
-    document.getElementById('unifi-summary').textContent = UNIFI_DATA.configured
-      ? `(${st.online_hosts}/${st.total_hosts} consoles • ${st.online_devices}/${st.total_devices} devices${st.updates_available ? ` • ${st.updates_available} FW updates` : ''})`
-      : '(API key not configured)';
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
     renderUnifiView();
   } catch (e) {}
 }
@@ -59,15 +45,12 @@ function setUnifiTab(tab) {
   renderUnifiView();
 }
 
-<<<<<<< HEAD
 function setUnifiVendorFilter(vendor) {
   UNIFI_VENDOR_FILTER = vendor;
   UNIFI_DEVICE_HOST = 'ALL';
   renderUnifiView();
 }
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 function setUnifiDeviceHost(hostId) {
   UNIFI_DEVICE_HOST = hostId;
   renderUnifiView();
@@ -97,7 +80,6 @@ async function submitUnifiKey(e) {
   }
 }
 
-<<<<<<< HEAD
 // --- TP-LINK OMADA CONTROLLER MANAGER MODAL ---
 function toggleOmadaModeFields() {
   const mode = document.getElementById('omada-mode')?.value || 'cloud_account';
@@ -290,8 +272,6 @@ function vendorBadgeHtml(vendor) {
   return `<span class="px-1.5 py-0.5 rounded bg-sky-950/90 text-sky-300 border border-sky-700/60 text-[9px] font-bold uppercase shrink-0">UniFi</span>`;
 }
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 function buildUnifiSparkline(points) {
   if (!points || points.length < 2) {
     return `<div class="bg-slate-950/70 border border-slate-800/80 rounded p-2 text-[10px] text-slate-500 text-center">No 4h WAN telemetry reported</div>`;
@@ -354,7 +334,6 @@ function buildUnifiSparkline(points) {
   `;
 }
 
-<<<<<<< HEAD
 function buildOmadaHostSummary(h) {
   const total = Number(h.device_count || 0);
   const online = Number(h.online_devices || 0);
@@ -368,8 +347,6 @@ function buildOmadaHostSummary(h) {
   `;
 }
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 function renderUnifiDeviceCard(d) {
   return `
     <div class="card p-3 flex flex-col justify-between gap-1.5 text-xs">
@@ -378,7 +355,6 @@ function renderUnifiDeviceCard(d) {
           <span class="w-2 h-2 rounded-full shrink-0 ${d.online ? 'bg-emerald-500' : 'bg-rose-500'}"></span>
           <span class="font-bold text-white truncate" title="${escapeHtml(d.name)}">${escapeHtml(d.name)}</span>
         </div>
-<<<<<<< HEAD
         <div class="flex items-center gap-1 shrink-0">
           ${vendorBadgeHtml(d.vendor)}
           <span class="px-1.5 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-800 text-[10px]">${escapeHtml(d.model)}</span>
@@ -387,13 +363,6 @@ function renderUnifiDeviceCard(d) {
       <div class="text-[11px] text-slate-400 font-mono truncate">${escapeHtml(d.ip)} • ${escapeHtml(d.mac)}</div>
       <div class="flex items-center justify-between pt-1.5 border-t border-slate-800 text-[11px]">
         <span class="text-slate-400 truncate">${escapeHtml(d.site_name ? `${d.site_name} • ${d.product_line || 'network'}` : (d.product_line || 'network'))}</span>
-=======
-        <span class="px-1.5 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-800 text-[10px] shrink-0">${escapeHtml(d.model)}</span>
-      </div>
-      <div class="text-[11px] text-slate-400 font-mono">${escapeHtml(d.ip)} • ${escapeHtml(d.mac)}</div>
-      <div class="flex items-center justify-between pt-1.5 border-t border-slate-800 text-[11px]">
-        <span class="text-slate-400 truncate">${escapeHtml(d.product_line || 'network')}</span>
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
         ${d.has_update
           ? `<span class="px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700 text-[10px] font-semibold">FW Update</span>`
           : `<span class="text-slate-500 font-mono">${escapeHtml(d.version)}</span>`}
@@ -402,7 +371,6 @@ function renderUnifiDeviceCard(d) {
   `;
 }
 
-<<<<<<< HEAD
 function renderVendorFilterBar() {
   if (!UNIFI_DATA.unifi_configured || !UNIFI_DATA.omada_configured) return '';
   return `
@@ -426,17 +394,10 @@ function renderUnifiView() {
           <button onclick="openOmadaConfigModal()" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-500 text-white font-semibold rounded">Configure TP-Link Omada</button>
         </div>
       </div>`;
-=======
-function renderUnifiView() {
-  const grid = document.getElementById('unifi-grid');
-  if (!UNIFI_DATA.configured) {
-    grid.innerHTML = `<div class="col-span-full card p-4 text-xs text-slate-400 flex items-center justify-between"><span>Connect your Ubiquiti UniFi Site Manager API key to view all consoles, sites, WAN health, and devices.</span><button onclick="openModal('modal-unifi-key')" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white font-semibold rounded">Configure UniFi API</button></div>`;
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
     return;
   }
 
   const q = (document.getElementById('unifi-filter').value || '').toLowerCase();
-<<<<<<< HEAD
   const matchVendor = (v) => UNIFI_VENDOR_FILTER === 'all' || (v || 'unifi') === UNIFI_VENDOR_FILTER;
   const vendorBar = renderVendorFilterBar();
   const allDevices = (UNIFI_DATA.devices || []).filter(d => matchVendor(d.vendor));
@@ -453,16 +414,6 @@ function renderUnifiView() {
     grid.innerHTML = vendorBar + (rows.length === 0 ? `<div class="col-span-full text-xs text-slate-500 italic py-4">No controllers found.</div>` : rows.map(h => {
       const devCount = (UNIFI_DATA.devices || []).filter(d => d.host_id === h.id).length;
       const isOmada = h.vendor === 'omada';
-=======
-  const allDevices = UNIFI_DATA.devices || [];
-
-  if (UNIFI_TAB === 'hosts') {
-    const rows = (UNIFI_DATA.hosts || []).filter(h =>
-      (h.name || '').toLowerCase().includes(q) || (h.model || '').toLowerCase().includes(q) || (h.ip || '').toLowerCase().includes(q)
-    );
-    grid.innerHTML = rows.length === 0 ? `<div class="col-span-full text-xs text-slate-500 italic py-4">No UniFi consoles found.</div>` : rows.map(h => {
-      const devCount = allDevices.filter(d => d.host_id === h.id).length;
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
       return `
       <div class="card p-3 flex flex-col justify-between gap-2 text-xs">
         <div class="space-y-2">
@@ -472,7 +423,6 @@ function renderUnifiView() {
                 <span class="w-2 h-2 rounded-full shrink-0 ${h.online ? 'bg-emerald-500' : 'bg-rose-500'}"></span>
                 <span class="font-bold text-white truncate">${escapeHtml(h.name)}</span>
               </div>
-<<<<<<< HEAD
               <div class="flex items-center gap-1 shrink-0">
                 ${vendorBadgeHtml(h.vendor)}
                 <span class="px-1.5 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-800 text-[10px]">${escapeHtml(h.model)}</span>
@@ -492,30 +442,11 @@ function renderUnifiView() {
         </div>
       </div>
     `}).join(''));
-=======
-              <span class="px-1.5 py-0.5 rounded bg-slate-900 text-sky-300 border border-slate-800 text-[10px]">${escapeHtml(h.model)}</span>
-            </div>
-            <div class="text-[11px] text-slate-400 font-mono">IP: ${escapeHtml(h.ip)}</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">UniFi OS: <strong class="text-slate-200">${escapeHtml(h.firmware)}</strong></div>
-          </div>
-          ${buildUnifiSparkline(UNIFI_METRICS.by_host[h.id])}
-        </div>
-        <div class="pt-2 border-t border-slate-800 flex items-center justify-between gap-1.5">
-          <span class="text-[10px] uppercase tracking-wider ${h.online ? 'text-emerald-400' : 'text-rose-400'}">${escapeHtml(h.state)}</span>
-          <div class="flex items-center gap-1.5">
-            <button onclick="viewUnifiConsoleDevices('${escapeHtml(h.id)}')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700 font-semibold">Devices (${devCount})</button>
-            <a href="${escapeHtml(h.console_url)}" target="_blank" class="px-2 py-1 bg-sky-600/20 text-sky-300 border border-sky-600/40 hover:bg-sky-600 hover:text-white rounded font-semibold">Console ↗</a>
-          </div>
-        </div>
-      </div>
-    `}).join('');
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
     return;
   }
 
   if (UNIFI_TAB === 'sites') {
     const rows = (UNIFI_DATA.sites || []).filter(s =>
-<<<<<<< HEAD
       matchVendor(s.vendor) && (
         (s.name || '').toLowerCase().includes(q) ||
         (s.host_name || '').toLowerCase().includes(q) ||
@@ -525,11 +456,6 @@ function renderUnifiView() {
     );
     grid.innerHTML = vendorBar + (rows.length === 0 ? `<div class="col-span-full text-xs text-slate-500 italic py-4">No client sites found.</div>` : rows.map(s => {
       const isOmada = s.vendor === 'omada';
-=======
-      (s.name || '').toLowerCase().includes(q) || (s.host_name || '').toLowerCase().includes(q) || (s.isp || '').toLowerCase().includes(q)
-    );
-    grid.innerHTML = rows.length === 0 ? `<div class="col-span-full text-xs text-slate-500 italic py-4">No UniFi sites found.</div>` : rows.map(s => {
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
       const pts = UNIFI_METRICS.by_site[s.id] || UNIFI_METRICS.by_host[s.host_id];
       return `
       <div class="card p-3 flex flex-col justify-between gap-2 text-xs">
@@ -537,25 +463,18 @@ function renderUnifiView() {
           <div>
             <div class="flex items-center justify-between gap-2 mb-1">
               <span class="font-bold text-white truncate">${escapeHtml(s.name)}</span>
-<<<<<<< HEAD
               <div class="flex items-center gap-1 shrink-0">
                 ${vendorBadgeHtml(s.vendor)}
                 <span class="px-1.5 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800 text-[10px] truncate max-w-[110px]">${escapeHtml(s.host_name)}</span>
               </div>
             </div>
             <div class="text-[11px] text-slate-400 mb-2">ISP / WAN: <strong class="text-slate-200">${escapeHtml(s.isp)}</strong></div>
-=======
-              <span class="px-1.5 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800 text-[10px] truncate">${escapeHtml(s.host_name)}</span>
-            </div>
-            <div class="text-[11px] text-slate-400 mb-2">ISP: <strong class="text-slate-200">${escapeHtml(s.isp)}</strong></div>
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
             <div class="grid grid-cols-3 gap-1.5 text-center">
               <div class="bg-slate-900 p-1.5 rounded"><div class="text-[10px] text-slate-400">Devices</div><div class="font-bold text-white">${s.total_devices}</div></div>
               <div class="bg-slate-900 p-1.5 rounded"><div class="text-[10px] text-slate-400">Offline</div><div class="font-bold ${s.offline_devices > 0 ? 'text-rose-400' : 'text-emerald-400'}">${s.offline_devices}</div></div>
               <div class="bg-slate-900 p-1.5 rounded"><div class="text-[10px] text-slate-400">Clients</div><div class="font-bold text-sky-400">${(s.wifi_clients || 0) + (s.wired_clients || 0)}</div></div>
             </div>
           </div>
-<<<<<<< HEAD
           ${isOmada ? '' : buildUnifiSparkline(pts)}
         </div>
         <div class="pt-2 border-t border-slate-800 flex items-center justify-between">
@@ -568,20 +487,6 @@ function renderUnifiView() {
   }
 
   // DEVICES TAB: Filter pills + grouped per controller/client
-=======
-          ${buildUnifiSparkline(pts)}
-        </div>
-        <div class="pt-2 border-t border-slate-800 flex items-center justify-between">
-          <span class="text-[11px] ${s.critical_alerts > 0 ? 'text-rose-400 font-semibold' : 'text-slate-400'}">Alerts: ${s.critical_alerts}</span>
-          <a href="${escapeHtml(s.console_url)}" target="_blank" class="px-2 py-1 bg-sky-600/20 text-sky-300 border border-sky-600/40 hover:bg-sky-600 hover:text-white rounded font-semibold">Manage ↗</a>
-        </div>
-      </div>
-    `}).join('');
-    return;
-  }
-
-  // DEVICES TAB: Filter pills + grouped per console/customer
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
   const hostMap = {};
   (UNIFI_DATA.hosts || []).forEach(h => { hostMap[h.id] = h; });
 
@@ -597,7 +502,6 @@ function renderUnifiView() {
   const pillsHtml = `
     <div class="col-span-full flex flex-wrap items-center gap-1.5 pb-1">
       <button onclick="setUnifiDeviceHost('ALL')" class="px-2.5 py-1 rounded text-xs font-medium ${UNIFI_DEVICE_HOST === 'ALL' ? 'bg-indigo-600 text-white' : 'bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800'}">
-<<<<<<< HEAD
         All Controllers (${allDevices.length})
       </button>
       ${consoleIds.map(hid => {
@@ -606,22 +510,12 @@ function renderUnifiView() {
         const count = allDevices.filter(d => d.host_id === hid).length;
         const active = UNIFI_DEVICE_HOST === hid;
         return `<button onclick="setUnifiDeviceHost(decodeURIComponent('${safeJsArg(hid)}'))" class="px-2.5 py-1 rounded text-xs font-medium ${active ? 'bg-indigo-600 text-white' : 'bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800'}">${escapeHtml(hName)} (${count})</button>`;
-=======
-        All Consoles (${allDevices.length})
-      </button>
-      ${consoleIds.map(hid => {
-        const hName = (hostMap[hid] && hostMap[hid].name) || (allDevices.find(d => d.host_id === hid)?.host_name) || hid;
-        const count = allDevices.filter(d => d.host_id === hid).length;
-        const active = UNIFI_DEVICE_HOST === hid;
-        return `<button onclick="setUnifiDeviceHost('${escapeHtml(hid)}')" class="px-2.5 py-1 rounded text-xs font-medium ${active ? 'bg-indigo-600 text-white' : 'bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800'}">${escapeHtml(hName)} (${count})</button>`;
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
       }).join('')}
     </div>
   `;
 
   const filtered = allDevices.filter(d => {
     if (UNIFI_DEVICE_HOST !== 'ALL' && d.host_id !== UNIFI_DEVICE_HOST) return false;
-<<<<<<< HEAD
     if (q && !(
       (d.name || '').toLowerCase().includes(q) ||
       (d.model || '').toLowerCase().includes(q) ||
@@ -630,25 +524,14 @@ function renderUnifiView() {
       (d.site_name || '').toLowerCase().includes(q) ||
       (d.vendor || '').toLowerCase().includes(q)
     )) return false;
-=======
-    if (q && !((d.name || '').toLowerCase().includes(q) || (d.model || '').toLowerCase().includes(q) || (d.ip || '').toLowerCase().includes(q) || (d.host_name || '').toLowerCase().includes(q))) return false;
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
     return true;
   });
 
   if (filtered.length === 0) {
-<<<<<<< HEAD
     grid.innerHTML = vendorBar + pillsHtml + `<div class="col-span-full text-xs text-slate-500 italic py-4">No site devices match the filter.</div>`;
     return;
   }
 
-=======
-    grid.innerHTML = pillsHtml + `<div class="col-span-full text-xs text-slate-500 italic py-4">No UniFi devices match the filter.</div>`;
-    return;
-  }
-
-  // Group filtered devices by console/customer
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
   const groups = {};
   filtered.forEach(d => {
     if (!groups[d.host_id]) groups[d.host_id] = [];
@@ -659,38 +542,22 @@ function renderUnifiView() {
     const devs = groups[hid];
     const hInfo = hostMap[hid] || {};
     const hName = hInfo.name || devs[0].host_name || hid;
-<<<<<<< HEAD
     const vendor = hInfo.vendor || devs[0].vendor || 'unifi';
     const onlineCnt = devs.filter(x => x.online).length;
     const consoleUrl = hInfo.console_url || (vendor === 'omada' ? 'https://omada.tplinkcloud.com' : `https://unifi.ui.com/consoles/${hid}`);
-=======
-    const onlineCnt = devs.filter(x => x.online).length;
-    const consoleUrl = hInfo.console_url || `https://unifi.ui.com/consoles/${hid}`;
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
     return `
       <div class="col-span-full flex items-center justify-between bg-slate-900/80 border border-slate-800 rounded px-3 py-1.5 mt-1">
         <div class="flex items-center gap-2 text-xs">
-<<<<<<< HEAD
           ${vendorBadgeHtml(vendor)}
           <span class="font-bold text-white">📡 ${escapeHtml(hName)}</span>
           <span class="text-[11px] text-slate-400">(${onlineCnt}/${devs.length} online)</span>
         </div>
         <a href="${safeHref(consoleUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-sky-400 hover:underline">Open Console ↗</a>
-=======
-          <span class="font-bold text-white">📡 ${escapeHtml(hName)}</span>
-          <span class="text-[11px] text-slate-400">(${onlineCnt}/${devs.length} online)</span>
-        </div>
-        <a href="${escapeHtml(consoleUrl)}" target="_blank" class="text-[11px] text-sky-400 hover:underline">Open Console ↗</a>
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
       </div>
       ${devs.map(renderUnifiDeviceCard).join('')}
     `;
   }).join('');
 
-<<<<<<< HEAD
   grid.innerHTML = vendorBar + pillsHtml + sectionsHtml;
-=======
-  grid.innerHTML = pillsHtml + sectionsHtml;
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 }

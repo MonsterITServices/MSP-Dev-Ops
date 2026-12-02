@@ -8,23 +8,14 @@ const BACKUP_LABELS = {
 };
 
 async function launchMeshCentral(baseUrl, viewmode) {
-<<<<<<< HEAD
   if (!isSafeHttpUrl(baseUrl)) return showToast('Invalid MeshCentral URL.', true);
   if (!HAS_MESH_KEY) {
     window.open(baseUrl, '_blank', 'noopener,noreferrer');
-=======
-  if (!HAS_MESH_KEY) {
-    window.open(baseUrl, '_blank');
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
     return;
   }
   const res = await apiFetch(`/api/mesh/launch?target_url=${encodeURIComponent(baseUrl)}&viewmode=${viewmode}`);
   const data = await res.json();
-<<<<<<< HEAD
   window.open(data.url || baseUrl, '_blank', 'noopener,noreferrer');
-=======
-  window.open(data.url || baseUrl, '_blank');
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 }
 
 function renderServers() {
@@ -114,7 +105,6 @@ function renderServers() {
       </div>
 
       <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-800">
-<<<<<<< HEAD
         ${s.plesk_url ? `<a href="${safeHref(s.plesk_url)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 text-xs font-semibold bg-sky-600/20 text-sky-300 border border-sky-600/40 hover:bg-sky-600 hover:text-white rounded">🌐 Plesk</a>` : ''}
         ${s.rustdesk_id ? `<a href="rustdesk://connection/new/${encodeURIComponent(s.rustdesk_id)}" class="px-2 py-1 text-xs font-semibold bg-rose-600/20 text-rose-300 border border-rose-600/40 hover:bg-rose-600 hover:text-white rounded">⚡ RustDesk</a>` : ''}
         ${s.meshcentral_url ? `
@@ -122,15 +112,6 @@ function renderServers() {
           <button onclick="launchMeshCentral(decodeURIComponent('${safeJsArg(s.meshcentral_url)}'), 13)" class="px-2 py-1 text-xs font-semibold bg-indigo-600/20 text-indigo-300 border border-indigo-600/40 hover:bg-indigo-600 hover:text-white rounded">&gt;_ Shell</button>
         ` : ''}
         ${s.xcitium_url ? `<a href="${safeHref(s.xcitium_url)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 text-xs font-semibold bg-amber-600/20 text-amber-300 border border-amber-600/40 hover:bg-amber-600 hover:text-white rounded">🛡 Xcitium</a>` : ''}
-=======
-        ${s.plesk_url ? `<a href="${escapeHtml(s.plesk_url)}" target="_blank" class="px-2 py-1 text-xs font-semibold bg-sky-600/20 text-sky-300 border border-sky-600/40 hover:bg-sky-600 hover:text-white rounded">🌐 Plesk</a>` : ''}
-        ${s.rustdesk_id ? `<a href="rustdesk://connection/new/${encodeURIComponent(s.rustdesk_id)}" class="px-2 py-1 text-xs font-semibold bg-rose-600/20 text-rose-300 border border-rose-600/40 hover:bg-rose-600 hover:text-white rounded">⚡ RustDesk</a>` : ''}
-        ${s.meshcentral_url ? `
-          <button onclick="launchMeshCentral('${escapeHtml(s.meshcentral_url)}', 11)" class="px-2 py-1 text-xs font-semibold bg-blue-600/20 text-blue-300 border border-blue-600/40 hover:bg-blue-600 hover:text-white rounded">🖥 Desktop</button>
-          <button onclick="launchMeshCentral('${escapeHtml(s.meshcentral_url)}', 13)" class="px-2 py-1 text-xs font-semibold bg-indigo-600/20 text-indigo-300 border border-indigo-600/40 hover:bg-indigo-600 hover:text-white rounded">&gt;_ Shell</button>
-        ` : ''}
-        ${s.xcitium_url ? `<a href="${escapeHtml(s.xcitium_url)}" target="_blank" class="px-2 py-1 text-xs font-semibold bg-amber-600/20 text-amber-300 border border-amber-600/40 hover:bg-amber-600 hover:text-white rounded">🛡 Xcitium</a>` : ''}
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
       </div>
     </div>
   `}).join('');

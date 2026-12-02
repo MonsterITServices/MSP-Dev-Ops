@@ -1,21 +1,12 @@
-<<<<<<< HEAD
 	<!DOCTYPE html>
-=======
-<!DOCTYPE html>
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<<<<<<< HEAD
   <link id="dynamic-favicon" rel="icon" type="image/png" href="/img/frame1.png">
   <title>Monster IT | Unified Operations Center</title>
   <link rel="stylesheet" href="/static/css/tailwind.css?v=1">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
-=======
-  <title>Monster IT | Unified Operations Center</title>
-  <script src="https://cdn.tailwindcss.com"></script>
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
   <style>
     html { scroll-behavior: smooth; }
     body { background-color: #0b0e14; color: #e2e8f0; font-family: Inter, system-ui, sans-serif; }
@@ -23,7 +14,6 @@
     .modal-bg { background-color: rgba(0, 0, 0, 0.78); }
     .clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   </style>
-<<<<<<< HEAD
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const frames = [
@@ -45,22 +35,15 @@
   </script>
   <link rel="stylesheet" href="/static/css/mobile.css?v=1">
   <link rel="stylesheet" href="/static/css/rbac.css?v=3">
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 </head>
 <body class="min-h-screen">
 
   <!-- LOGIN OVERLAY SCREEN -->
   <div id="login-screen" class="fixed inset-0 bg-[#0b0e14] flex items-center justify-center z-50 p-4 hidden">
     <div class="card max-w-md w-full p-6 shadow-2xl">
-<<<<<<< HEAD
       <div class="flex flex-col items-center text-center gap-3 mb-4">
         <img src="/img/logo.gif" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" alt="Monster IT Logo" class="h-[150px] w-auto object-contain">
         <span class="hidden w-16 h-16 rounded bg-emerald-500/20 border border-emerald-500/40 items-center justify-center text-emerald-400 font-bold text-xl">M</span>
-=======
-      <div class="flex items-center gap-2 mb-2">
-        <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
         <h1 class="text-xl font-bold text-white">Monster IT Operations Portal</h1>
       </div>
       <p class="text-xs text-slate-400 mb-6">Protected by PBKDF2-SHA256, Brute-Force Lockout & TOTP 2FA</p>
@@ -117,7 +100,6 @@
           <span id="nav-count-rustdesk" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">0</span>
         </a>
         <a href="#sec-unifi" onclick="jumpToSection('unifi')" class="flex items-center justify-between px-2.5 py-2 rounded text-slate-300 hover:bg-slate-800/80 hover:text-white">
-<<<<<<< HEAD
           <span>📡 Client Broadband & Sites</span>
           <span id="nav-count-unifi" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">0</span>
         </a>
@@ -125,11 +107,6 @@
           <span>🛡 Xcitium EDR</span>
           <span id="nav-count-xcitium" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">-</span>
         </a>
-=======
-          <span>📡 UniFi Network</span>
-          <span id="nav-count-unifi" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">0</span>
-        </a>
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
         <a href="#sec-sites" onclick="jumpToSection('sites')" class="flex items-center justify-between px-2.5 py-2 rounded text-slate-300 hover:bg-slate-800/80 hover:text-white">
           <span>🌐 WordPress Fleet</span>
           <span id="nav-count-sites" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">0</span>
@@ -142,13 +119,10 @@
           <span>📝 Update Tracker</span>
           <span id="nav-count-logs" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">0</span>
         </a>
-<<<<<<< HEAD
         <a href="#sec-svcstatus" onclick="jumpToSection('svcstatus')" class="flex items-center justify-between px-2.5 py-2 rounded text-slate-300 hover:bg-slate-800/80 hover:text-white">
           <span>📶 ISP & Cloud Status</span>
           <span id="nav-count-svcstatus" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">-</span>
         </a>
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
         <div class="px-2 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Layout</div>
         <div class="grid grid-cols-2 gap-1.5 px-1">
@@ -157,7 +131,6 @@
         </div>
 
         <div class="px-2 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Tools</div>
-<<<<<<< HEAD
         <button onclick="toggleWhatsAppDrawer(); closeMobileSidebar();" class="w-full flex items-center justify-between px-2.5 py-2 rounded bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-600 hover:text-white font-semibold">
           <span>💬 Business WhatsApp</span>
           <span id="nav-count-whatsapp" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">0</span>
@@ -173,12 +146,6 @@
           🎫 WHMCS Ticket Hub
         </button>
         <button onclick="openEmailModal(); closeMobileSidebar();" class="w-full text-left px-2.5 py-2 rounded bg-amber-600/20 border border-amber-500/30 text-amber-300 hover:bg-amber-600 hover:text-white font-semibold">
-=======
-        <button onclick="openWhmcsHub('tickets'); closeMobileSidebar();" class="w-full text-left px-2.5 py-2 rounded bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-600 hover:text-white font-semibold">
-          🎫 WHMCS Ticket Hub
-        </button>
-	<button onclick="openEmailModal(); closeMobileSidebar();" class="w-full text-left px-2.5 py-2 rounded bg-amber-600/20 border border-amber-500/30 text-amber-300 hover:bg-amber-600 hover:text-white font-semibold">
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
           📧 Email Alerts (OAuth/SMTP)
         </button>
         <button onclick="toggleGeminiDrawer(); closeMobileSidebar();" class="w-full text-left px-2.5 py-2 rounded bg-gradient-to-r from-blue-600/20 to-indigo-600/20 border border-blue-500/30 text-blue-300 hover:from-blue-600 hover:to-indigo-600 hover:text-white font-semibold">
@@ -194,10 +161,7 @@
           <span>User: <strong id="current-user" class="text-slate-200">-</strong></span>
           <button onclick="logout()" class="text-rose-400 hover:underline">Sign Out</button>
         </div>
-<<<<<<< HEAD
         <button type="button" onclick="openChangePasswordModal(); closeMobileSidebar();" class="w-full px-2.5 py-1.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 text-[11px] font-medium text-left">🔑 Change Password</button>
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
         <div class="text-[10px] text-slate-500 truncate">Synced: <span id="last-poll">Loading...</span></div>
       </div>
     </aside>
@@ -207,17 +171,11 @@
       <header class="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-slate-800">
         <div class="flex items-center gap-3">
           <button onclick="toggleMobileSidebar()" class="lg:hidden px-2.5 py-1.5 rounded bg-slate-800 border border-slate-700 text-slate-200 text-sm">☰</button>
-<<<<<<< HEAD
           <img src="/img/logo.gif" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" alt="Monster IT Logo" class="h-[150px] w-auto object-contain shrink-0">
           <span class="hidden w-9 h-9 rounded bg-emerald-500/20 border border-emerald-500/40 items-center justify-center text-emerald-400 font-bold text-sm shrink-0">M</span>
           <div>
             <h1 class="text-xl md:text-2xl font-bold text-white tracking-tight">Monster IT Operations Portal</h1>
             <p class="text-xs text-slate-400 mt-0.5">Yum Yum</p>
-=======
-          <div>
-            <h1 class="text-xl md:text-2xl font-bold text-white tracking-tight">Monster IT Operations Portal</h1>
-            <p class="text-xs text-slate-400 mt-0.5">Unified Server, Plesk, RustDesk, UniFi, WordPress, 20i & WHMCS Command Center</p>
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
           </div>
         </div>
 
@@ -225,7 +183,6 @@
           <button onclick="toggleGeminiDrawer()" class="px-3 py-2 text-xs font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded shadow">
             ✨ Gemini AI
           </button>
-<<<<<<< HEAD
           <button onclick="toggleWhatsAppDrawer()" class="px-3 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded shadow flex items-center gap-1.5">
             <span>💬 WhatsApp</span>
             <span id="hdr-count-whatsapp" class="px-1.5 py-0.5 rounded bg-slate-900/70 text-emerald-200 text-[10px]">0</span>
@@ -234,8 +191,6 @@
             <span>🛟 Live Chat</span>
             <span id="hdr-count-livechat" class="px-1.5 py-0.5 rounded bg-slate-900/70 text-sky-200 text-[10px]">0</span>
          </button>
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
           <button onclick="pollNow()" id="btn-refresh" class="px-3 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700">
             ↻ Refresh All
           </button>
@@ -326,7 +281,6 @@
       </section>
 
       <!-- 2C. UBIQUITI UNIFI SITE MANAGER -->
-<<<<<<< HEAD
      <!-- 2C. CLIENT BROADBAND AND SITE DEVICES (UNIFI + TP-LINK OMADA) -->
    <section id="sec-unifi" class="mb-6 scroll-mt-4">
      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -341,20 +295,6 @@
          <button onclick="openModal('modal-unifi-key')" class="px-2.5 py-1 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700">⚙ UniFi API Key</button>
        </div>
      </div>
-=======
-      <section id="sec-unifi" class="mb-6 scroll-mt-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <button onclick="toggleSection('unifi')" class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-300 hover:text-white">
-            <span id="chev-unifi" class="text-xs text-slate-500">▼</span>
-            <span>Ubiquiti UniFi Consoles, Sites & Devices</span>
-            <span id="unifi-summary" class="text-[11px] font-normal normal-case text-sky-400"></span>
-          </button>
-          <div class="flex flex-wrap items-center gap-2">
-            <input id="unifi-filter" oninput="renderUnifiView()" placeholder="Filter consoles, sites, devices..." class="bg-slate-900 border border-slate-700 rounded px-3 py-1 text-xs text-white">
-            <button onclick="openModal('modal-unifi-key')" class="px-2.5 py-1 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700">⚙ UniFi API Key</button>
-          </div>
-        </div>
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
         <div id="body-unifi">
           <div class="flex flex-wrap gap-1.5 mb-3 text-xs">
             <button onclick="setUnifiTab('hosts')" id="utab-hosts" class="px-2.5 py-1 rounded bg-sky-600 text-white font-semibold">Consoles / Hosts</button>
@@ -365,7 +305,6 @@
         </div>
       </section>
 
-<<<<<<< HEAD
       <!-- 2D. XCITIUM / ITARIAN EDR -->
       <section id="sec-xcitium" class="mb-6 scroll-mt-4">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -384,8 +323,6 @@
         </div>
       </section>
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
       <!-- 3. WORDPRESS FLEET & REMOTE UPDATER -->
       <section id="sec-sites" class="mb-6 scroll-mt-4">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -446,7 +383,6 @@
           </table>
         </div>
       </section>
-<<<<<<< HEAD
 
       <!-- 6. UK ISP & CLOUD SERVICE STATUS (VISUAL GRAPHS) -->
       <section id="sec-svcstatus" class="mb-8 scroll-mt-4">
@@ -465,8 +401,6 @@
           <div id="svcstatus-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
         </div>
       </section>
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
     </main>
   </div>
 
@@ -699,10 +633,7 @@
           <thead class="bg-slate-900 text-slate-400">
             <tr>
               <th class="p-2.5">Username</th>
-<<<<<<< HEAD
               <th class="p-2.5">Permission Level</th>
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
               <th class="p-2.5">2FA Status</th>
               <th class="p-2.5">Created</th>
               <th class="p-2.5 text-right">Actions</th>
@@ -735,7 +666,6 @@
             <label class="block text-slate-400 text-xs mb-1">Password (min 10 chars) *</label>
             <input id="new-user-pass" type="password" required minlength="10" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white">
           </div>
-<<<<<<< HEAD
           <div>
             <label class="block text-slate-400 text-xs mb-1">Permission Level *</label>
             <select id="new-user-role" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-xs">
@@ -744,8 +674,6 @@
               <option value="full">Full (Everything including API Keys & Users)</option>
             </select>
           </div>
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
           <label class="flex items-center gap-2 text-xs text-slate-300">
             <input type="checkbox" id="new-user-2fa" checked>
             Require 2FA Authenticator App
@@ -876,11 +804,7 @@
     </div>
   </div>
 
-<<<<<<< HEAD
   <!-- MODAL: EMAIL ALERTS (MICROSOFT 365 OAUTH, GOOGLE OAUTH, SMTP) -->
-=======
-<!-- MODAL: EMAIL ALERTS (MICROSOFT 365 OAUTH, GOOGLE OAUTH, SMTP) -->
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
   <div id="modal-email" class="fixed inset-0 modal-bg hidden items-center justify-center z-50 p-4">
     <div class="card max-w-xl w-full p-6 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
@@ -1013,7 +937,6 @@
     </div>
   </div>
 
-<<<<<<< HEAD
   <!-- MODAL: XCITIUM API CONFIG -->
   <div id="modal-xcitium-key" class="fixed inset-0 modal-bg hidden items-center justify-center z-50 p-4">
     <div class="card max-w-md w-full p-6">
@@ -1328,21 +1251,5 @@
   <script src="/static/js/whatsapp-autoreply.js?v=1"></script>
   <script src="/static/js/backups.js?v=2"></script>
   <script src="/static/js/branding.js?v=1"></script>
-=======
-  <div id="toast" class="fixed bottom-5 right-5 hidden px-4 py-3 rounded shadow-lg text-sm font-medium z-50"></div>
-
-  <script src="/static/js/core.js"></script>
-  <script src="/static/js/servers.js"></script>
-  <script src="/static/js/wordpress.js"></script>
-  <script src="/static/js/whmcs.js"></script>
-  <script src="/static/js/rustdesk.js"></script>
-  <script src="/static/js/unifi.js?v=3"></script>
-  <script src="/static/js/gemini.js"></script>
-  <script src="/static/js/email.js?v=1"></script>
-  <script>
-    loadDashboard();
-    setInterval(loadDashboard, 60000);
-  </script>
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 </body>
 </html>

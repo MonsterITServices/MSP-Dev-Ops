@@ -1,10 +1,6 @@
 import os
 import re
 import ssl
-<<<<<<< HEAD
-=======
-import json
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 import time
 import hmac
 import socket
@@ -14,21 +10,11 @@ import secrets
 import sqlite3
 import asyncio
 from datetime import datetime, timezone
-<<<<<<< HEAD
 from urllib.parse import urlparse
-=======
-from urllib.parse import urlparse, quote
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 from typing import List, Optional, Dict, Any
 
 import httpx
 import pyotp
-<<<<<<< HEAD
-=======
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from google import genai
-from google.genai import types
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 from fastapi import FastAPI, HTTPException, Request, Response, Depends
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel
@@ -53,7 +39,6 @@ LOGIN_ATTEMPTS: Dict[str, Dict[str, float]] = {}
 MAX_ATTEMPTS = 5
 LOCKOUT_SECONDS = 900
 
-<<<<<<< HEAD
 ALLOWED_SETTINGS_KEYS = {
     "whmcs_status_url",
     "whmcs_status_token",
@@ -136,9 +121,6 @@ def check_rbac(role: str, method: str, path: str):
             if not allowed_staff_post_del:
                 raise HTTPException(status_code=403, detail="Insufficient permissions: Staff accounts cannot delete this item.")
 
-=======
-app = FastAPI(title="Monster IT Operations Portal", docs_url=None, redoc_url=None, openapi_url=None)
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
 def hash_password(password: str, salt: Optional[str] = None) -> str:
     if not salt:
@@ -146,10 +128,7 @@ def hash_password(password: str, salt: Optional[str] = None) -> str:
     dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 310000)
     return f"{salt}${dk.hex()}"
 
-<<<<<<< HEAD
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 def verify_password(password: str, stored_hash: str) -> bool:
     try:
         salt, _ = stored_hash.split("$", 1)
@@ -157,7 +136,6 @@ def verify_password(password: str, stored_hash: str) -> bool:
     except Exception:
         return False
 
-<<<<<<< HEAD
 
 def get_client_ip(request: Request) -> str:
     # Prefer Nginx-overwritten X-Real-IP, then rightmost X-Forwarded-For (cannot be spoofed by client)
@@ -185,24 +163,10 @@ async def security_headers_middleware(request: Request, call_next):
     if path != "/chat":
         response.headers["X-Frame-Options"] = "DENY"
 
-=======
-def get_client_ip(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
-
-@app.middleware("http")
-async def security_headers_middleware(request: Request, call_next):
-    response: Response = await call_next(request)
-    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-    response.headers["X-Frame-Options"] = "DENY"
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     return response
 
-<<<<<<< HEAD
 
 def get_db():
     conn = sqlite3.connect(DB_PATH, timeout=15.0)
@@ -211,31 +175,18 @@ def get_db():
     return conn
 
 
-=======
-def get_db():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
-
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 def ensure_column(cur, table: str, col_def: str):
     col_name = col_def.split()[0]
     existing = [r["name"] for r in cur.execute(f"PRAGMA table_info({table})").fetchall()]
     if col_name not in existing:
         cur.execute(f"ALTER TABLE {table} ADD COLUMN {col_def}")
 
-<<<<<<< HEAD
 
 def init_db():
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     conn = get_db()
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=NORMAL")
-=======
-def init_db():
-    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
-    conn = get_db()
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
     cur = conn.cursor()
 
     cur.execute("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)")
@@ -245,11 +196,7 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             username TEXT UNIQUE NOT NULL,
             password_hash TEXT NOT NULL,
-<<<<<<< HEAD
             role TEXT DEFAULT 'full',
-=======
-            role TEXT DEFAULT 'admin',
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
             totp_secret TEXT DEFAULT '',
             totp_enabled INTEGER DEFAULT 0,
             created_at TEXT NOT NULL
@@ -316,15 +263,9 @@ def init_db():
 
     default_settings = {
         "whmcs_status_url": "https://www.monster-it.co.uk/grafana_status.php",
-<<<<<<< HEAD
         "whmcs_status_token": os.environ.get("WHMCS_STATUS_TOKEN", ""),
         "whmcs_tracker_url": "https://www.monster-it.co.uk/index.php?m=ServerUpdateTracker",
         "whmcs_tracker_key": os.environ.get("WHMCS_TRACKER_KEY", ""),
-=======
-        "whmcs_status_token": "8f3ke91a-xyz-monster-it",
-        "whmcs_tracker_url": "https://www.monster-it.co.uk/index.php?m=ServerUpdateTracker",
-        "whmcs_tracker_key": "8f3ke91a-xyz-monster-it",
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
         "agent_push_token": secrets.token_hex(20),
         "gemini_api_key": "",
         "gemini_model": "gemini-2.5-flash",
@@ -336,16 +277,11 @@ def init_db():
     }
     for k, v in default_settings.items():
         cur.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (k, v))
-<<<<<<< HEAD
         if v and k in ("whmcs_status_url", "whmcs_tracker_url", "agent_push_token", "gemini_model", "meshcentral_user"):
-=======
-        if k in ("whmcs_status_url", "whmcs_status_token", "whmcs_tracker_url", "whmcs_tracker_key", "agent_push_token", "gemini_model", "meshcentral_user"):
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
             cur.execute("UPDATE settings SET value=? WHERE key=? AND (value IS NULL OR value='')", (v, k))
 
     cur.execute("SELECT COUNT(*) as c FROM users")
     if cur.fetchone()["c"] == 0:
-<<<<<<< HEAD
         init_pw = os.environ.get("MONSTER_INIT_PASSWORD") or secrets.token_urlsafe(16)
         cur.execute(
             "INSERT INTO users (username, password_hash, role, created_at) VALUES (?, ?, 'full', ?)",
@@ -358,17 +294,10 @@ def init_db():
 
     # Prune expired sessions on startup
     cur.execute("DELETE FROM sessions WHERE expires_at < ?", (time.time(),))
-=======
-        cur.execute(
-            "INSERT INTO users (username, password_hash, role, created_at) VALUES (?, ?, 'admin', ?)",
-            ("admin", hash_password("MonsterIT2026!"), datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"))
-        )
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
     conn.commit()
     conn.close()
 
-<<<<<<< HEAD
 
 def get_settings_dict() -> Dict[str, str]:
     conn = get_db()
@@ -378,13 +307,6 @@ def get_settings_dict() -> Dict[str, str]:
     finally:
         conn.close()
 
-=======
-def get_settings_dict() -> Dict[str, str]:
-    conn = get_db()
-    rows = conn.execute("SELECT key, value FROM settings").fetchall()
-    conn.close()
-    return {r["key"]: r["value"] for r in rows}
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
 def require_session(request: Request) -> Dict[str, Any]:
     token = request.cookies.get("monster_session")
@@ -392,7 +314,6 @@ def require_session(request: Request) -> Dict[str, Any]:
         raise HTTPException(status_code=401, detail="Not authenticated")
 
     conn = get_db()
-<<<<<<< HEAD
     try:
         row = conn.execute(
             """SELECT s.*, u.role AS user_role
@@ -428,23 +349,6 @@ def _get_http_client(verify: bool = True) -> httpx.AsyncClient:
         return HTTP_CLIENT_INSECURE
     return httpx.AsyncClient(verify=verify, follow_redirects=True, timeout=15.0)
 
-=======
-    row = conn.execute("SELECT * FROM sessions WHERE token=?", (token,)).fetchone()
-    if not row or row["expires_at"] < time.time():
-        if row:
-            conn.execute("DELETE FROM sessions WHERE token=?", (token,))
-            conn.commit()
-        conn.close()
-        raise HTTPException(status_code=401, detail="Session expired")
-    conn.close()
-
-    if request.method in ("POST", "PUT", "DELETE"):
-        csrf_header = request.headers.get("x-csrf-token", "")
-        if not hmac.compare_digest(csrf_header, row["csrf_token"]):
-            raise HTTPException(status_code=403, detail="CSRF verification failed")
-
-    return dict(row)
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
 # --- WEBHOOK ALERTING (DISCORD / SLACK / TEAMS) ---
 async def send_alert(client: httpx.AsyncClient, cfg: Dict[str, str], alert_key: str, title: str, message: str):
@@ -464,10 +368,7 @@ async def send_alert(client: httpx.AsyncClient, cfg: Dict[str, str], alert_key: 
     except Exception:
         pass
 
-<<<<<<< HEAD
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 # --- SSL CERTIFICATE EXPIRY CHECKER ---
 def _sync_get_ssl_days(hostname: str, port: int = 443) -> Optional[int]:
     try:
@@ -483,10 +384,7 @@ def _sync_get_ssl_days(hostname: str, port: int = 443) -> Optional[int]:
         return None
     return None
 
-<<<<<<< HEAD
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 async def get_ssl_days_remaining(url_str: str) -> Optional[int]:
     try:
         parsed = urlparse(url_str if "://" in url_str else f"https://{url_str}")
@@ -498,7 +396,6 @@ async def get_ssl_days_remaining(url_str: str) -> Optional[int]:
     except Exception:
         return None
 
-<<<<<<< HEAD
 
 # --- LOCAL RUSTDESK SQLITE PEER CHECK ---
 def _parse_rd_timestamp(val: Any) -> float:
@@ -523,9 +420,6 @@ def _parse_rd_timestamp(val: Any) -> float:
     return 0.0
 
 
-=======
-# --- LOCAL RUSTDESK SQLITE PEER CHECK ---
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 def read_rustdesk_peers() -> Dict[str, bool]:
     if not os.path.exists(RUSTDESK_DB_PATH):
         return {}
@@ -533,7 +427,6 @@ def read_rustdesk_peers() -> Dict[str, bool]:
     try:
         uri = f"file:{RUSTDESK_DB_PATH}?mode=ro"
         conn = sqlite3.connect(uri, uri=True, timeout=2.0)
-<<<<<<< HEAD
         try:
             cur = conn.cursor()
             cols = [r[1] for r in cur.execute("PRAGMA table_info(peer)").fetchall()]
@@ -547,54 +440,15 @@ def read_rustdesk_peers() -> Dict[str, bool]:
                     online_map[pid] = (now - ts) < 600 if ts > 0 else False
         finally:
             conn.close()
-=======
-        cur = conn.cursor()
-        cols = [r[1] for r in cur.execute("PRAGMA table_info(peer)").fetchall()]
-        if "id" in cols:
-            query = "SELECT id, updated_at FROM peer" if "updated_at" in cols else "SELECT id, NULL FROM peer"
-            for row in cur.execute(query).fetchall():
-                pid = str(row[0]).strip()
-                upd = row[1]
-                is_live = True
-                if upd is not None:
-                    try:
-                        ts = float(upd)
-                        if ts > 1e12:
-                            ts = ts / 1000.0
-                        is_live = (time.time() - ts) < 600
-                    except Exception:
-                        is_live = True
-                online_map[pid] = is_live
-        conn.close()
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
     except Exception:
         pass
     return online_map
 
-<<<<<<< HEAD
-=======
-# --- MESHCENTRAL LOGIN TOKEN GENERATOR ---
-def mint_meshcentral_login_token(login_key_hex: str, mesh_user: str) -> str:
-    key_bytes = bytes.fromhex(login_key_hex.strip())
-    if len(key_bytes) < 32:
-        key_bytes = hashlib.sha256(login_key_hex.strip().encode("utf-8")).digest()
-    else:
-        key_bytes = key_bytes[:32]
-    iv = os.urandom(12)
-    payload = json.dumps({"u": mesh_user.strip(), "t": int(time.time())}).encode("utf-8")
-    aesgcm = AESGCM(key_bytes)
-    ct_and_tag = aesgcm.encrypt(iv, payload, None)
-    raw = iv + ct_and_tag
-    return base64.b64encode(raw).decode("ascii").replace("+", "@").replace("/", "$")
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
 # --- DIRECT PROMETHEUS EXPORTER PARSER ---
 METRIC_LINE_RE = re.compile(r'^([a-zA-Z_:][a-zA-Z0-9_:]*)(\{.*?\})?\s+([-+]?[0-9]*\.?[0-9]+(?:[eE][-+]?[0-9]+)?)')
 
-<<<<<<< HEAD
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 def parse_exporter_text(raw_text: str):
     parsed = []
     for line in raw_text.splitlines():
@@ -615,10 +469,7 @@ def parse_exporter_text(raw_text: str):
             parsed.append((name, labels, val))
     return parsed
 
-<<<<<<< HEAD
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 async def tcp_ping(host_ip: str, default_port: int = 80) -> bool:
     host = host_ip.split("://")[-1].split("/")[0]
     port = default_port
@@ -638,12 +489,8 @@ async def tcp_ping(host_ip: str, default_port: int = 80) -> bool:
     except Exception:
         return False
 
-<<<<<<< HEAD
 
 async def poll_single_server(client: httpx.AsyncClient, insecure_client: httpx.AsyncClient, srv: Dict[str, Any], cfg: Dict[str, str]):
-=======
-async def poll_single_server(client: httpx.AsyncClient, srv: Dict[str, Any], cfg: Dict[str, str]):
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
     sid = srv["id"]
     prev = CACHE["servers"].get(sid, {})
     last_push_ts = prev.get("last_push_ts", 0)
@@ -684,11 +531,7 @@ async def poll_single_server(client: httpx.AsyncClient, srv: Dict[str, Any], cfg
     metrics_url = (srv.get("metrics_url") or "").strip()
     if metrics_url:
         try:
-<<<<<<< HEAD
             r = await insecure_client.get(metrics_url, timeout=8.0)
-=======
-            r = await client.get(metrics_url, timeout=8.0)
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
             if r.status_code == 200:
                 s_stat["online"] = True
                 items = parse_exporter_text(r.text)
@@ -789,11 +632,7 @@ async def poll_single_server(client: httpx.AsyncClient, srv: Dict[str, Any], cfg
     b_url = (srv.get("backup_metrics_url") or "").strip()
     if srv.get("backup_type") == "zerobyte" and b_url:
         try:
-<<<<<<< HEAD
             rb = await insecure_client.get(b_url, timeout=8.0)
-=======
-            rb = await client.get(b_url, timeout=8.0)
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
             if rb.status_code == 200:
                 for name, lbls, val in parse_exporter_text(rb.text):
                     if name == "zerobyte_status":
@@ -816,10 +655,7 @@ async def poll_single_server(client: httpx.AsyncClient, srv: Dict[str, Any], cfg
 
     CACHE["servers"][sid] = s_stat
 
-<<<<<<< HEAD
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 async def poll_single_wp_site(client: httpx.AsyncClient, site: Dict[str, Any], cfg: Dict[str, str]):
     base_url = site["url"].rstrip("/")
     ssl_days = await get_ssl_days_remaining(base_url)
@@ -892,7 +728,6 @@ async def poll_single_wp_site(client: httpx.AsyncClient, site: Dict[str, Any], c
                 wf = bdata.get("wordfence", {})
                 if wf.get("active"):
                     result["wordfence_issues"] = wf.get("issues", result["wordfence_issues"])
-<<<<<<< HEAD
 
         if result["online"] and not result["woocommerce_active"]:
             try:
@@ -904,8 +739,6 @@ async def poll_single_wp_site(client: httpx.AsyncClient, site: Dict[str, Any], c
                         result["woocommerce_active"] = 1
             except Exception:
                 pass
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
     except Exception as e:
         result["error"] = str(e)
 
@@ -916,7 +749,6 @@ async def poll_single_wp_site(client: httpx.AsyncClient, site: Dict[str, Any], c
 
     CACHE["sites"][site["id"]] = result
 
-<<<<<<< HEAD
 
 async def poll_whmcs_status(client: httpx.AsyncClient, cfg: Dict[str, str]):
     if not cfg.get("whmcs_status_url") or not cfg.get("whmcs_status_token"):
@@ -929,8 +761,6 @@ async def poll_whmcs_status(client: httpx.AsyncClient, cfg: Dict[str, str]):
         pass
 
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 async def poll_whmcs_logs(client: httpx.AsyncClient, cfg: Dict[str, str]):
     tracker_base = cfg.get("whmcs_tracker_url", "").split("&api=")[0]
     tracker_key = cfg.get("whmcs_tracker_key", "")
@@ -949,10 +779,7 @@ async def poll_whmcs_logs(client: httpx.AsyncClient, cfg: Dict[str, str]):
     except Exception:
         pass
 
-<<<<<<< HEAD
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 async def poll_20i_packages(client: httpx.AsyncClient, cfg: Dict[str, str]):
     api_key = (cfg.get("api_20i_key") or "").strip()
     if not api_key:
@@ -967,20 +794,13 @@ async def poll_20i_packages(client: httpx.AsyncClient, cfg: Dict[str, str]):
         if r.status_code == 200:
             raw = r.json()
             if isinstance(raw, list):
-<<<<<<< HEAD
                 CACHE["packages_20i"] = [
                     {
-=======
-                pkgs = []
-                for p in raw:
-                    pkgs.append({
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
                         "id": p.get("id"),
                         "name": p.get("name", ""),
                         "type": p.get("packageTypeName", ""),
                         "enabled": p.get("enabled", True),
                         "names": p.get("names", [])
-<<<<<<< HEAD
                     }
                     for p in raw
                 ]
@@ -988,19 +808,11 @@ async def poll_20i_packages(client: httpx.AsyncClient, cfg: Dict[str, str]):
         pass
 
 
-=======
-                    })
-                CACHE["packages_20i"] = pkgs
-    except Exception:
-        pass
-
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 async def poll_all():
     cfg = get_settings_dict()
     CACHE["rustdesk_online"] = await asyncio.to_thread(read_rustdesk_peers)
 
     conn = get_db()
-<<<<<<< HEAD
     try:
         sites = [dict(r) for r in conn.execute("SELECT * FROM wp_sites WHERE enabled=1").fetchall()]
         servers = [dict(r) for r in conn.execute("SELECT * FROM servers WHERE enabled=1").fetchall()]
@@ -1028,39 +840,10 @@ async def startup_event():
     init_db()
     HTTP_CLIENT = httpx.AsyncClient(verify=True, follow_redirects=True, timeout=15.0)
     HTTP_CLIENT_INSECURE = httpx.AsyncClient(verify=False, follow_redirects=True, timeout=15.0)
-=======
-    sites = [dict(r) for r in conn.execute("SELECT * FROM wp_sites WHERE enabled=1").fetchall()]
-    servers = [dict(r) for r in conn.execute("SELECT * FROM servers WHERE enabled=1").fetchall()]
-    conn.close()
-
-    async with httpx.AsyncClient(verify=False, follow_redirects=True) as client:
-        if cfg.get("whmcs_status_url") and cfg.get("whmcs_status_token"):
-            try:
-                rw = await client.get(cfg["whmcs_status_url"], params={"token": cfg["whmcs_status_token"]}, timeout=10.0)
-                if rw.status_code == 200:
-                    CACHE["whmcs"] = rw.json()
-            except Exception:
-                pass
-
-        await poll_whmcs_logs(client, cfg)
-        await poll_20i_packages(client, cfg)
-        await asyncio.gather(
-            *(poll_single_wp_site(client, s, cfg) for s in sites),
-            *(poll_single_server(client, srv, cfg) for srv in servers),
-            return_exceptions=True
-        )
-
-    CACHE["last_poll"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
-
-@app.on_event("startup")
-async def startup_event():
-    init_db()
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
     scheduler = AsyncIOScheduler()
     scheduler.add_job(poll_all, "interval", seconds=60, next_run_time=datetime.now())
     scheduler.start()
 
-<<<<<<< HEAD
 
 @app.on_event("shutdown")
 async def shutdown_event():
@@ -1070,14 +853,11 @@ async def shutdown_event():
         await HTTP_CLIENT_INSECURE.aclose()
 
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 class LoginPayload(BaseModel):
     username: str
     password: str
     totp_code: Optional[str] = ""
 
-<<<<<<< HEAD
 
 class UserCreatePayload(BaseModel):
     username: str
@@ -1094,16 +874,6 @@ class PasswordChangePayload(BaseModel):
     new_password: str
 
 
-=======
-class UserCreatePayload(BaseModel):
-    username: str
-    password: str
-    enable_2fa: bool = False
-
-class PasswordChangePayload(BaseModel):
-    new_password: str
-
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 class SiteCreate(BaseModel):
     name: str
     url: str
@@ -1112,10 +882,7 @@ class SiteCreate(BaseModel):
     whmcs_client_url: Optional[str] = ""
     hosting_provider: Optional[str] = "20i"
 
-<<<<<<< HEAD
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 class ServerCreate(BaseModel):
     name: str
     hostname_ip: str
@@ -1129,29 +896,18 @@ class ServerCreate(BaseModel):
     plesk_url: Optional[str] = ""
     backup_type: Optional[str] = "none"
 
-<<<<<<< HEAD
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 class WPUpdateRequest(BaseModel):
     site_id: int
     update_type: str
     slugs: List[str] = []
 
-<<<<<<< HEAD
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 class ManualTrackerLog(BaseModel):
     server_name: str
     ip_address: Optional[str] = ""
     update_log: str
 
-<<<<<<< HEAD
-=======
-class AIChatRequest(BaseModel):
-    message: str
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
 class AgentPushPayload(BaseModel):
     server_id: int
@@ -1173,19 +929,13 @@ class AgentPushPayload(BaseModel):
     backup_size_gb: Optional[float] = None
     backup_snapshots: Optional[int] = None
 
-<<<<<<< HEAD
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 @app.get("/", response_class=HTMLResponse)
 async def serve_ui():
     with open("/app/index.html", "r", encoding="utf-8") as f:
         return f.read()
 
-<<<<<<< HEAD
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 @app.post("/api/auth/login")
 async def login(payload: LoginPayload, request: Request, response: Response):
     ip = get_client_ip(request)
@@ -1197,7 +947,6 @@ async def login(payload: LoginPayload, request: Request, response: Response):
         raise HTTPException(status_code=429, detail=f"Too many failed attempts. Locked for {rem}s.")
 
     conn = get_db()
-<<<<<<< HEAD
     try:
         user = conn.execute("SELECT * FROM users WHERE username=?", (payload.username.strip(),)).fetchone()
 
@@ -1250,51 +999,12 @@ async def login(payload: LoginPayload, request: Request, response: Response):
         "csrf_token": csrf_token
     }
 
-=======
-    user = conn.execute("SELECT * FROM users WHERE username=?", (payload.username.strip(),)).fetchone()
-
-    if not user or not verify_password(payload.password, user["password_hash"]):
-        attempt["count"] += 1
-        if attempt["count"] >= MAX_ATTEMPTS:
-            attempt["locked_until"] = now + LOCKOUT_SECONDS
-        LOGIN_ATTEMPTS[ip] = attempt
-        conn.close()
-        await asyncio.sleep(1.0)
-        raise HTTPException(status_code=401, detail="Invalid username or password")
-
-    if user["totp_enabled"] and user["totp_secret"]:
-        if not payload.totp_code:
-            conn.close()
-            return JSONResponse({"status": "2fa_required"}, status_code=200)
-        totp = pyotp.TOTP(user["totp_secret"])
-        if not totp.verify(payload.totp_code.strip(), valid_window=1):
-            attempt["count"] += 1
-            LOGIN_ATTEMPTS[ip] = attempt
-            conn.close()
-            raise HTTPException(status_code=401, detail="Invalid 2FA Authenticator code")
-
-    LOGIN_ATTEMPTS.pop(ip, None)
-    session_token = secrets.token_urlsafe(48)
-    csrf_token = secrets.token_hex(32)
-    expires = now + (86400 * 7)
-
-    conn.execute(
-        "INSERT INTO sessions (token, user_id, username, csrf_token, expires_at, ip) VALUES (?, ?, ?, ?, ?, ?)",
-        (session_token, user["id"], user["username"], csrf_token, expires, ip)
-    )
-    conn.commit()
-    conn.close()
-
-    response.set_cookie(key="monster_session", value=session_token, httponly=True, samesite="strict", max_age=86400 * 7)
-    return {"status": "ok", "username": user["username"], "csrf_token": csrf_token}
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
 @app.post("/api/auth/logout")
 async def logout(request: Request, response: Response):
     token = request.cookies.get("monster_session")
     if token:
         conn = get_db()
-<<<<<<< HEAD
         try:
             conn.execute("DELETE FROM sessions WHERE token=?", (token,))
             conn.commit()
@@ -1318,46 +1028,23 @@ async def list_users(sess: Dict = Depends(require_session)):
     finally:
         conn.close()
 
-=======
-        conn.execute("DELETE FROM sessions WHERE token=?", (token,))
-        conn.commit()
-        conn.close()
-    response.delete_cookie("monster_session")
-    return {"status": "logged_out"}
-
-@app.get("/api/users")
-async def list_users(sess: Dict = Depends(require_session)):
-    conn = get_db()
-    rows = conn.execute("SELECT id, username, role, totp_enabled, created_at FROM users ORDER BY id ASC").fetchall()
-    conn.close()
-    return [dict(r) for r in rows]
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
 @app.post("/api/users")
 async def create_user(payload: UserCreatePayload, sess: Dict = Depends(require_session)):
     if len(payload.password) < 10:
         raise HTTPException(status_code=400, detail="Password must be at least 10 characters.")
-<<<<<<< HEAD
     clean_role = normalize_role(payload.role)
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
     totp_secret = pyotp.random_base32() if payload.enable_2fa else ""
     totp_enabled = 1 if payload.enable_2fa else 0
     conn = get_db()
     try:
         conn.execute(
-<<<<<<< HEAD
             "INSERT INTO users (username, password_hash, role, totp_secret, totp_enabled, created_at) VALUES (?, ?, ?, ?, ?, ?)",
             (payload.username.strip(), hash_password(payload.password), clean_role, totp_secret, totp_enabled,
-=======
-            "INSERT INTO users (username, password_hash, role, totp_secret, totp_enabled, created_at) VALUES (?, ?, 'admin', ?, ?, ?)",
-            (payload.username.strip(), hash_password(payload.password), totp_secret, totp_enabled,
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
              datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"))
         )
         conn.commit()
     except sqlite3.IntegrityError:
-<<<<<<< HEAD
         raise HTTPException(status_code=400, detail="Username already exists.")
     finally:
         conn.close()
@@ -1385,21 +1072,10 @@ async def update_user_role(user_id: int, payload: UserRolePayload, sess: Dict = 
         conn.close()
     return {"status": "updated", "role": raw_role}
 
-=======
-        conn.close()
-        raise HTTPException(status_code=400, detail="Username already exists.")
-    conn.close()
-
-    provisioning_uri = ""
-    if payload.enable_2fa:
-        provisioning_uri = pyotp.totp.TOTP(totp_secret).provisioning_uri(name=payload.username.strip(), issuer_name="Monster IT Ops")
-    return {"status": "created", "totp_secret": totp_secret, "totp_uri": provisioning_uri}
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
 @app.post("/api/users/{user_id}/toggle-2fa")
 async def toggle_user_2fa(user_id: int, sess: Dict = Depends(require_session)):
     conn = get_db()
-<<<<<<< HEAD
     try:
         user = conn.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
         if not user:
@@ -1417,31 +1093,12 @@ async def toggle_user_2fa(user_id: int, sess: Dict = Depends(require_session)):
     finally:
         conn.close()
 
-=======
-    user = conn.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
-    if not user:
-        conn.close()
-        raise HTTPException(status_code=404, detail="User not found")
-    if user["totp_enabled"]:
-        conn.execute("UPDATE users SET totp_enabled=0, totp_secret='' WHERE id=?", (user_id,))
-        conn.commit()
-        conn.close()
-        return {"status": "disabled"}
-    else:
-        secret = pyotp.random_base32()
-        conn.execute("UPDATE users SET totp_enabled=1, totp_secret=? WHERE id=?", (secret, user_id))
-        conn.commit()
-        conn.close()
-        uri = pyotp.totp.TOTP(secret).provisioning_uri(name=user["username"], issuer_name="Monster IT Ops")
-        return {"status": "enabled", "totp_secret": secret, "totp_uri": uri}
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
 @app.post("/api/users/change-password")
 async def change_own_password(payload: PasswordChangePayload, sess: Dict = Depends(require_session)):
     if len(payload.new_password) < 10:
         raise HTTPException(status_code=400, detail="Password must be at least 10 characters.")
     conn = get_db()
-<<<<<<< HEAD
     try:
         conn.execute("UPDATE users SET password_hash=? WHERE id=?", (hash_password(payload.new_password), sess["user_id"]))
         conn.commit()
@@ -1450,19 +1107,11 @@ async def change_own_password(payload: PasswordChangePayload, sess: Dict = Depen
     return {"status": "updated"}
 
 
-=======
-    conn.execute("UPDATE users SET password_hash=? WHERE id=?", (hash_password(payload.new_password), sess["user_id"]))
-    conn.commit()
-    conn.close()
-    return {"status": "updated"}
-
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 @app.delete("/api/users/{user_id}")
 async def delete_user(user_id: int, sess: Dict = Depends(require_session)):
     if user_id == sess["user_id"]:
         raise HTTPException(status_code=400, detail="You cannot delete your own account.")
     conn = get_db()
-<<<<<<< HEAD
     try:
         conn.execute("DELETE FROM users WHERE id=?", (user_id,))
         conn.execute("DELETE FROM sessions WHERE user_id=?", (user_id,))
@@ -1480,20 +1129,6 @@ async def get_dashboard_data(sess: Dict = Depends(require_session)):
         db_srvs = [dict(r) for r in conn.execute("SELECT * FROM servers WHERE enabled=1").fetchall()]
     finally:
         conn.close()
-=======
-    conn.execute("DELETE FROM users WHERE id=?", (user_id,))
-    conn.execute("DELETE FROM sessions WHERE user_id=?", (user_id,))
-    conn.commit()
-    conn.close()
-    return {"status": "deleted"}
-
-@app.get("/api/dashboard")
-async def get_dashboard_data(sess: Dict = Depends(require_session)):
-    conn = get_db()
-    db_sites = [dict(r) for r in conn.execute("SELECT * FROM wp_sites WHERE enabled=1").fetchall()]
-    db_srvs = [dict(r) for r in conn.execute("SELECT * FROM servers WHERE enabled=1").fetchall()]
-    conn.close()
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
     sites_list = []
     for s in db_sites:
@@ -1547,7 +1182,6 @@ async def get_dashboard_data(sess: Dict = Depends(require_session)):
         })
 
     raw_cfg = get_settings_dict()
-<<<<<<< HEAD
     if sess["role"] == "full":
         safe_cfg = {**raw_cfg}
         safe_cfg["has_gemini_key"] = bool(raw_cfg.get("gemini_api_key"))
@@ -1568,18 +1202,6 @@ async def get_dashboard_data(sess: Dict = Depends(require_session)):
     return {
         "current_user": sess["username"],
         "current_role": sess["role"],
-=======
-    safe_cfg = {**raw_cfg}
-    safe_cfg["has_gemini_key"] = bool(raw_cfg.get("gemini_api_key"))
-    safe_cfg["has_20i_key"] = bool(raw_cfg.get("api_20i_key"))
-    safe_cfg["has_mesh_key"] = bool(raw_cfg.get("meshcentral_login_key"))
-    safe_cfg.pop("gemini_api_key", None)
-    safe_cfg.pop("api_20i_key", None)
-    safe_cfg.pop("meshcentral_login_key", None)
-
-    return {
-        "current_user": sess["username"],
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
         "csrf_token": sess["csrf_token"],
         "last_poll": CACHE["last_poll"],
         "whmcs": CACHE["whmcs"],
@@ -1590,16 +1212,12 @@ async def get_dashboard_data(sess: Dict = Depends(require_session)):
         "settings": safe_cfg
     }
 
-<<<<<<< HEAD
 
-=======
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 @app.post("/api/poll-now")
 async def trigger_poll(sess: Dict = Depends(require_session)):
     await poll_all()
     return {"status": "ok", "last_poll": CACHE["last_poll"]}
 
-<<<<<<< HEAD
 
 from integrations import register_integrations
 register_integrations(app, get_db, get_settings_dict, require_session, CACHE)
@@ -1610,35 +1228,22 @@ register_backups(app, get_db, require_session)
 from branding_api import register_branding, get_branding_dict
 register_branding(app, get_db, require_session)
 
-=======
-from integrations import register_integrations
-register_integrations(app, get_db, get_settings_dict, require_session, CACHE)
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
 # --- AGENT PUSH & CRUD ROUTES ---
 @app.post("/api/agent/push")
 async def receive_agent_push(payload: AgentPushPayload, request: Request):
     cfg = get_settings_dict()
     token = request.headers.get("x-agent-token", "")
-<<<<<<< HEAD
     expected = cfg.get("agent_push_token", "")
     if not expected or not hmac.compare_digest(token, expected):
-=======
-    if not hmac.compare_digest(token, cfg.get("agent_push_token", "")):
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
         raise HTTPException(status_code=403, detail="Invalid agent push token")
 
     sid = payload.server_id
     conn = get_db()
-<<<<<<< HEAD
     try:
         row = conn.execute("SELECT * FROM servers WHERE id=?", (sid,)).fetchone()
     finally:
         conn.close()
-=======
-    row = conn.execute("SELECT * FROM servers WHERE id=?", (sid,)).fetchone()
-    conn.close()
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
     if not row:
         raise HTTPException(status_code=404, detail="Server ID not found")
 
@@ -1665,7 +1270,6 @@ async def receive_agent_push(payload: AgentPushPayload, request: Request):
     CACHE["servers"][sid] = srv
     return {"status": "ok"}
 
-<<<<<<< HEAD
 
 @app.post("/api/sites")
 async def add_site(item: SiteCreate, sess: Dict = Depends(require_session)):
@@ -1762,81 +1366,6 @@ async def update_settings(payload: Dict[str, str], sess: Dict = Depends(require_
     return {"status": "saved"}
 
 
-=======
-@app.post("/api/sites")
-async def add_site(item: SiteCreate, sess: Dict = Depends(require_session)):
-    conn = get_db()
-    conn.execute(
-        """INSERT INTO wp_sites (name, url, status_token, bridge_token, whmcs_client_url, hosting_provider)
-           VALUES (?, ?, ?, ?, ?, ?)""",
-        (item.name.strip(), item.url.strip().rstrip("/"), item.status_token.strip(),
-         item.bridge_token.strip(), item.whmcs_client_url.strip(), item.hosting_provider.strip())
-    )
-    conn.commit()
-    conn.close()
-    asyncio.create_task(poll_all())
-    return {"status": "added"}
-
-@app.delete("/api/sites/{site_id}")
-async def delete_site(site_id: int, sess: Dict = Depends(require_session)):
-    conn = get_db()
-    conn.execute("DELETE FROM wp_sites WHERE id=?", (site_id,))
-    conn.commit()
-    conn.close()
-    CACHE["sites"].pop(site_id, None)
-    return {"status": "deleted"}
-
-@app.post("/api/servers")
-async def add_server(item: ServerCreate, sess: Dict = Depends(require_session)):
-    conn = get_db()
-    conn.execute(
-        """INSERT INTO servers (name, hostname_ip, os_type, metrics_url, backup_metrics_url, provider, meshcentral_url, rustdesk_id, xcitium_url, plesk_url, backup_type)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (item.name.strip(), item.hostname_ip.strip(), item.os_type, item.metrics_url.strip(),
-         item.backup_metrics_url.strip(), item.provider.strip(), item.meshcentral_url.strip(),
-         item.rustdesk_id.strip(), item.xcitium_url.strip(), item.plesk_url.strip(), item.backup_type)
-    )
-    conn.commit()
-    conn.close()
-    asyncio.create_task(poll_all())
-    return {"status": "added"}
-
-@app.put("/api/servers/{server_id}")
-async def update_server(server_id: int, item: ServerCreate, sess: Dict = Depends(require_session)):
-    conn = get_db()
-    conn.execute(
-        """UPDATE servers SET name=?, hostname_ip=?, os_type=?, metrics_url=?, backup_metrics_url=?,
-           provider=?, meshcentral_url=?, rustdesk_id=?, xcitium_url=?, plesk_url=?, backup_type=? WHERE id=?""",
-        (item.name.strip(), item.hostname_ip.strip(), item.os_type, item.metrics_url.strip(),
-         item.backup_metrics_url.strip(), item.provider.strip(), item.meshcentral_url.strip(),
-         item.rustdesk_id.strip(), item.xcitium_url.strip(), item.plesk_url.strip(), item.backup_type, server_id)
-    )
-    conn.commit()
-    conn.close()
-    asyncio.create_task(poll_all())
-    return {"status": "updated"}
-
-@app.delete("/api/servers/{server_id}")
-async def delete_server(server_id: int, sess: Dict = Depends(require_session)):
-    conn = get_db()
-    conn.execute("DELETE FROM servers WHERE id=?", (server_id,))
-    conn.commit()
-    conn.close()
-    CACHE["servers"].pop(server_id, None)
-    return {"status": "deleted"}
-
-@app.post("/api/settings")
-async def update_settings(payload: Dict[str, str], sess: Dict = Depends(require_session)):
-    conn = get_db()
-    for k, v in payload.items():
-        if v is not None and str(v).strip() != "":
-            conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (k, str(v).strip()))
-    conn.commit()
-    conn.close()
-    asyncio.create_task(poll_all())
-    return {"status": "saved"}
-
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 @app.post("/api/whmcs-logs")
 async def add_manual_whmcs_log(item: ManualTrackerLog, sess: Dict = Depends(require_session)):
     cfg = get_settings_dict()
@@ -1845,7 +1374,6 @@ async def add_manual_whmcs_log(item: ManualTrackerLog, sess: Dict = Depends(requ
     if not tracker_base or not tracker_key:
         raise HTTPException(status_code=400, detail="WHMCS Tracker URL/Key not configured.")
 
-<<<<<<< HEAD
     client = _get_http_client(verify=True)
     r = await client.post(
         f"{tracker_base}&api=update",
@@ -1865,31 +1393,11 @@ async def add_manual_whmcs_log(item: ManualTrackerLog, sess: Dict = Depends(requ
     return {"status": "logged"}
 
 
-=======
-    async with httpx.AsyncClient(verify=False, timeout=15.0) as client:
-        r = await client.post(
-            f"{tracker_base}&api=update",
-            headers={"Content-Type": "application/json", "X-WHMCS-API-Key": tracker_key},
-            json={
-                "site": item.server_name.strip(),
-                "slug": "manual",
-                "changelog": item.update_log.strip(),
-                "ip": item.ip_address.strip(),
-                "added_by": sess["username"]
-            }
-        )
-        if r.status_code != 200:
-            raise HTTPException(status_code=500, detail=f"WHMCS Error: {r.text}")
-        await poll_whmcs_logs(client, cfg)
-    return {"status": "logged"}
-
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 @app.delete("/api/whmcs-logs/{log_id}")
 async def delete_whmcs_log(log_id: int, sess: Dict = Depends(require_session)):
     cfg = get_settings_dict()
     tracker_base = cfg.get("whmcs_tracker_url", "").split("&api=")[0]
     tracker_key = cfg.get("whmcs_tracker_key", "")
-<<<<<<< HEAD
     client = _get_http_client(verify=True)
     await client.post(
         f"{tracker_base}&api=delete",
@@ -1908,22 +1416,6 @@ async def execute_wp_update(req: WPUpdateRequest, sess: Dict = Depends(require_s
         row = conn.execute("SELECT * FROM wp_sites WHERE id=?", (req.site_id,)).fetchone()
     finally:
         conn.close()
-=======
-    async with httpx.AsyncClient(verify=False, timeout=15.0) as client:
-        await client.post(
-            f"{tracker_base}&api=delete",
-            headers={"Content-Type": "application/json", "X-WHMCS-API-Key": tracker_key},
-            json={"id": log_id}
-        )
-        await poll_whmcs_logs(client, cfg)
-    return {"status": "deleted"}
-
-@app.post("/api/wp-update")
-async def execute_wp_update(req: WPUpdateRequest, sess: Dict = Depends(require_session)):
-    conn = get_db()
-    row = conn.execute("SELECT * FROM wp_sites WHERE id=?", (req.site_id,)).fetchone()
-    conn.close()
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
     if not row:
         raise HTTPException(status_code=404, detail="Site not found")
 
@@ -1937,7 +1429,6 @@ async def execute_wp_update(req: WPUpdateRequest, sess: Dict = Depends(require_s
     tracker_base = cfg.get("whmcs_tracker_url", "").split("&api=")[0]
     whmcs_key = cfg.get("whmcs_tracker_key", "")
 
-<<<<<<< HEAD
     client = _get_http_client(verify=True)
     update_url = f"{base_url}/wp-json/grafana-bridge/v1/update?mgb_token={token}"
     body = {"type": req.update_type, "slug": req.slugs if req.update_type != "core" else "core"}
@@ -1988,58 +1479,6 @@ async def execute_wp_update(req: WPUpdateRequest, sess: Dict = Depends(require_s
 
     await poll_single_wp_site(client, site, cfg)
     await poll_whmcs_logs(client, cfg)
-=======
-    async with httpx.AsyncClient(verify=False, timeout=90.0) as client:
-        update_url = f"{base_url}/wp-json/grafana-bridge/v1/update?mgb_token={token}"
-        body = {"type": req.update_type, "slug": req.slugs if req.update_type != "core" else "core"}
-        r_up = await client.post(update_url, json=body)
-
-        if r_up.status_code >= 300:
-            raise HTTPException(status_code=r_up.status_code, detail=f"WP Update Error: {r_up.text}")
-
-        res_json = r_up.json()
-        if not res_json.get("success", False):
-            raise HTTPException(status_code=400, detail=res_json.get("message", "Update reported failure"))
-
-        logged_items = []
-        if tracker_base and whmcs_key:
-            items_to_log = req.slugs if req.update_type != "core" else ["WordPress Core"]
-            for slug in items_to_log:
-                changelog_text = f"Updated {req.update_type}: {slug}"
-                version_str = ""
-                if req.update_type == "plugin":
-                    try:
-                        cl_url = f"{base_url}/wp-json/grafana-bridge/v1/changelog"
-                        r_cl = await client.get(cl_url, params={"mgb_token": token, "slug": slug, "type": "plugin"}, timeout=15.0)
-                        if r_cl.status_code == 200:
-                            cl_data = r_cl.json()
-                            version_str = cl_data.get("version", "")
-                            changelog_text = cl_data.get("changelog", changelog_text)
-                    except Exception:
-                        pass
-
-                try:
-                    await client.post(
-                        f"{tracker_base}&api=update",
-                        headers={"Content-Type": "application/json", "X-WHMCS-API-Key": whmcs_key},
-                        json={
-                            "site": site["name"],
-                            "slug": slug,
-                            "old_version": "",
-                            "new_version": version_str,
-                            "changelog": changelog_text[:1500],
-                            "ip": base_url,
-                            "added_by": sess["username"]
-                        },
-                        timeout=15.0
-                    )
-                    logged_items.append(slug)
-                except Exception:
-                    pass
-
-        await poll_single_wp_site(client, site, cfg)
-        await poll_whmcs_logs(client, cfg)
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
     return {
         "status": "success",
@@ -2047,7 +1486,6 @@ async def execute_wp_update(req: WPUpdateRequest, sess: Dict = Depends(require_s
         "whmcs_logged": logged_items
     }
 
-<<<<<<< HEAD
 
 @app.post("/api/wp-update-all")
 async def batch_update_all_wp_plugins(sess: Dict = Depends(require_session)):
@@ -2056,13 +1494,6 @@ async def batch_update_all_wp_plugins(sess: Dict = Depends(require_session)):
         sites = [dict(r) for r in conn.execute("SELECT * FROM wp_sites WHERE enabled=1").fetchall()]
     finally:
         conn.close()
-=======
-@app.post("/api/wp-update-all")
-async def batch_update_all_wp_plugins(sess: Dict = Depends(require_session)):
-    conn = get_db()
-    sites = [dict(r) for r in conn.execute("SELECT * FROM wp_sites WHERE enabled=1").fetchall()]
-    conn.close()
->>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
 
     updated_sites = []
     for s in sites:
