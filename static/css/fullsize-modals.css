@@ -1,0 +1,186 @@
+/* Expand WHMCS, Ticket, Backup, and large operational popups to full viewport */
+.modal-bg[id*="whmcs"],
+.modal-bg[id*="ticket"],
+.modal-bg[id*="backup"] {
+  padding: 0.5rem !important;
+}
+
+.modal-bg[id*="whmcs"] > .card,
+.modal-bg[id*="ticket"] > .card,
+.modal-bg[id*="backup"] > .card,
+.modal-bg > .card[class*="max-w-4xl"],
+.modal-bg > .card[class*="max-w-5xl"],
+.modal-bg > .card[class*="max-w-6xl"],
+.modal-bg > .card[class*="max-w-7xl"] {
+  width: 98vw !important;
+  max-width: 98vw !important;
+  height: 96vh !important;
+  max-height: 96vh !important;
+  margin: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+/* Allow the WHMCS ticket root container to fill remaining modal height */
+.whmcs-ticket-root-flex {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+}
+
+/* 2/3 Left (Ticket Thread) + 1/3 Right (Staff Reply & Private Note) */
+.whmcs-ticket-split {
+  display: grid !important;
+  grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr) !important;
+  gap: 0.85rem !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  margin-top: 0.5rem !important;
+  overflow: hidden !important;
+}
+
+/* Left 2/3: scrollable ticket conversation */
+.whmcs-split-left {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.75rem !important;
+  overflow-y: auto !important;
+  min-height: 0 !important;
+  padding-right: 0.35rem !important;
+}
+
+.whmcs-split-left > * {
+  max-height: none !important;
+}
+
+/* Sticky text size control bar at the top of the ticket thread */
+.whmcs-text-controls {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  padding: 0.35rem 0.6rem;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid #1e293b;
+  border-radius: 0.4rem;
+  font-size: 12px;
+  color: #cbd5e1;
+  flex-shrink: 0;
+}
+
+.whmcs-text-controls button,
+.whmcs-text-controls select {
+  background: #1e293b;
+  color: #f8fafc;
+  border: 1px solid #334155;
+  border-radius: 0.25rem;
+  padding: 0.2rem 0.5rem;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.whmcs-text-controls button:hover,
+.whmcs-text-controls select:hover {
+  background: #334155;
+}
+
+/* Ticket thread body text size & role colors */
+.whmcs-msg-body {
+  font-size: var(--whmcs-ticket-font-size, 32px) !important;
+  line-height: 1.35 !important;
+  word-break: break-word !important;
+}
+
+.whmcs-msg-customer .whmcs-msg-body,
+.whmcs-msg-customer .whmcs-msg-body * {
+  color: #ff0000 !important;
+}
+
+.whmcs-msg-staff .whmcs-msg-body,
+.whmcs-msg-staff .whmcs-msg-body * {
+  color: #0cff00 !important;
+}
+
+.whmcs-msg-body a {
+  text-decoration: underline !important;
+}
+
+/* Right 1/3: stacked Public Reply + Private Note + bottom button bar */
+.whmcs-split-right {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.75rem !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  border-left: 1px solid #1e293b;
+  padding-left: 0.85rem !important;
+}
+
+.whmcs-split-right .whmcs-reply-panel {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1.35 1 0% !important;
+  min-height: 200px !important;
+  margin: 0 !important;
+}
+
+.whmcs-split-right .whmcs-note-panel {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 0.9 1 0% !important;
+  min-height: 140px !important;
+  margin: 0 !important;
+}
+
+.whmcs-split-right .whmcs-reply-panel form,
+.whmcs-split-right .whmcs-note-panel form {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+}
+
+.whmcs-split-right textarea {
+  width: 100% !important;
+  flex: 1 1 auto !important;
+  min-height: 95px !important;
+  resize: none !important;
+}
+
+/* Side-by-side Send Reply + Save Private Note buttons at bottom right */
+.whmcs-split-actions {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 0.5rem !important;
+  padding-top: 0.25rem !important;
+  flex-shrink: 0 !important;
+}
+
+.whmcs-split-actions button {
+  width: 100% !important;
+  justify-content: center !important;
+  text-align: center !important;
+  padding-top: 0.6rem !important;
+  padding-bottom: 0.6rem !important;
+}
+
+/* Stack cleanly on tablets and phones */
+@media (max-width: 1024px) {
+  .whmcs-ticket-split {
+    grid-template-columns: 1fr !important;
+    overflow-y: auto !important;
+  }
+  .whmcs-split-right {
+    border-left: none !important;
+    border-top: 1px solid #1e293b;
+    padding-left: 0 !important;
+    padding-top: 0.75rem !important;
+  }
+}
