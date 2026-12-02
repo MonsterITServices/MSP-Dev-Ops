@@ -138,7 +138,6 @@ def verify_password(password: str, stored_hash: str) -> bool:
 
 
 def get_client_ip(request: Request) -> str:
-    # Prefer Nginx-overwritten X-Real-IP, then rightmost X-Forwarded-For (cannot be spoofed by client)
     real_ip = (request.headers.get("x-real-ip") or "").strip()
     if real_ip:
         return real_ip
@@ -159,7 +158,6 @@ async def security_headers_middleware(request: Request, call_next):
     else:
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
 
-    # Allow /chat to be embedded via CSP frame-ancestors without conflicting X-Frame-Options: DENY
     if path != "/chat":
         response.headers["X-Frame-Options"] = "DENY"
 
@@ -195,6 +193,7 @@ def init_db():
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             username TEXT UNIQUE NOT NULL,
+            display_name TEXT DEFAULT '',
             password_hash TEXT NOT NULL,
             role TEXT DEFAULT 'full',
             totp_secret TEXT DEFAULT '',
@@ -255,6 +254,7 @@ def init_db():
         )
     """)
 
+    ensure_column(cur, "users", "display_name TEXT DEFAULT ''")
     ensure_column(cur, "servers", "metrics_url TEXT DEFAULT ''")
     ensure_column(cur, "servers", "backup_metrics_url TEXT DEFAULT ''")
     ensure_column(cur, "servers", "plesk_url TEXT DEFAULT ''")
@@ -284,15 +284,12 @@ def init_db():
     if cur.fetchone()["c"] == 0:
         init_pw = os.environ.get("MONSTER_INIT_PASSWORD") or secrets.token_urlsafe(16)
         cur.execute(
-            "INSERT INTO users (username, password_hash, role, created_at) VALUES (?, ?, 'full', ?)",
-            ("admin", hash_password(init_pw), datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"))
+            "INSERT INTO users (username, display_name, password_hash, role, created_at) VALUES (?, ?, ?, 'full', ?)",
+            ("admin", "Administrator", hash_password(init_pw), datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"))
         )
         print(f"[monster-ops] Initialized default admin account with generated password: {init_pw}")
 
-    # Normalize legacy 'admin' role to 'full'
     cur.execute("UPDATE users SET role='full' WHERE lower(COALESCE(role, ''))='admin' OR role IS NULL OR role=''")
-
-    # Prune expired sessions on startup
     cur.execute("DELETE FROM sessions WHERE expires_at < ?", (time.time(),))
 
     conn.commit()
@@ -316,7 +313,7 @@ def require_session(request: Request) -> Dict[str, Any]:
     conn = get_db()
     try:
         row = conn.execute(
-            """SELECT s.*, u.role AS user_role
+            """SELECT s.*, u.role AS user_role, u.display_name AS user_display_name
                FROM sessions s
                JOIN users u ON u.id = s.user_id
                WHERE s.token=?""",
@@ -332,6 +329,8 @@ def require_session(request: Request) -> Dict[str, Any]:
         conn.close()
 
     session_data["role"] = normalize_role(session_data.pop("user_role", "staff"))
+    raw_disp = (session_data.pop("user_display_name", "") or "").strip()
+    session_data["display_name"] = raw_disp or session_data["username"]
 
     if request.method in ("POST", "PUT", "DELETE"):
         csrf_header = request.headers.get("x-csrf-token", "")
@@ -861,6 +860,7 @@ class LoginPayload(BaseModel):
 
 class UserCreatePayload(BaseModel):
     username: str
+    display_name: Optional[str] = ""
     password: str
     role: str = "staff"
     enable_2fa: bool = False
@@ -868,6 +868,10 @@ class UserCreatePayload(BaseModel):
 
 class UserRolePayload(BaseModel):
     role: str
+
+
+class UserDisplayNamePayload(BaseModel):
+    display_name: Optional[str] = ""
 
 
 class PasswordChangePayload(BaseModel):
@@ -980,6 +984,7 @@ async def login(payload: LoginPayload, request: Request, response: Response):
             (session_token, user["id"], user["username"], csrf_token, expires, ip)
         )
         conn.commit()
+        user_disp = (user["display_name"] or "").strip() if "display_name" in user.keys() else ""
     finally:
         conn.close()
 
@@ -995,6 +1000,7 @@ async def login(payload: LoginPayload, request: Request, response: Response):
     return {
         "status": "ok",
         "username": user["username"],
+        "display_name": user_disp or user["username"],
         "role": normalize_role(user["role"]),
         "csrf_token": csrf_token
     }
@@ -1018,11 +1024,14 @@ async def logout(request: Request, response: Response):
 async def list_users(sess: Dict = Depends(require_session)):
     conn = get_db()
     try:
-        rows = conn.execute("SELECT id, username, role, totp_enabled, created_at FROM users ORDER BY id ASC").fetchall()
+        rows = conn.execute(
+            "SELECT id, username, display_name, role, totp_enabled, created_at FROM users ORDER BY id ASC"
+        ).fetchall()
         out = []
         for r in rows:
             d = dict(r)
             d["role"] = normalize_role(d.get("role"))
+            d["display_name"] = (d.get("display_name") or "").strip()
             out.append(d)
         return out
     finally:
@@ -1034,13 +1043,14 @@ async def create_user(payload: UserCreatePayload, sess: Dict = Depends(require_s
     if len(payload.password) < 10:
         raise HTTPException(status_code=400, detail="Password must be at least 10 characters.")
     clean_role = normalize_role(payload.role)
+    clean_display = (payload.display_name or "").strip()[:80]
     totp_secret = pyotp.random_base32() if payload.enable_2fa else ""
     totp_enabled = 1 if payload.enable_2fa else 0
     conn = get_db()
     try:
         conn.execute(
-            "INSERT INTO users (username, password_hash, role, totp_secret, totp_enabled, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (payload.username.strip(), hash_password(payload.password), clean_role, totp_secret, totp_enabled,
+            "INSERT INTO users (username, display_name, password_hash, role, totp_secret, totp_enabled, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (payload.username.strip(), clean_display, hash_password(payload.password), clean_role, totp_secret, totp_enabled,
              datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"))
         )
         conn.commit()
@@ -1051,8 +1061,17 @@ async def create_user(payload: UserCreatePayload, sess: Dict = Depends(require_s
 
     provisioning_uri = ""
     if payload.enable_2fa:
-        provisioning_uri = pyotp.totp.TOTP(totp_secret).provisioning_uri(name=payload.username.strip(), issuer_name=(get_branding_dict(get_db())["short_name"] if "get_branding_dict" in globals() else "Unified Ops"))
-    return {"status": "created", "role": clean_role, "totp_secret": totp_secret, "totp_uri": provisioning_uri}
+        provisioning_uri = pyotp.totp.TOTP(totp_secret).provisioning_uri(
+            name=payload.username.strip(),
+            issuer_name=(get_branding_dict(get_db())["short_name"] if "get_branding_dict" in globals() else "Unified Ops")
+        )
+    return {
+        "status": "created",
+        "role": clean_role,
+        "display_name": clean_display,
+        "totp_secret": totp_secret,
+        "totp_uri": provisioning_uri
+    }
 
 
 @app.put("/api/users/{user_id}/role")
@@ -1073,6 +1092,37 @@ async def update_user_role(user_id: int, payload: UserRolePayload, sess: Dict = 
     return {"status": "updated", "role": raw_role}
 
 
+@app.put("/api/users/{user_id}/display-name")
+async def update_user_display_name(user_id: int, payload: UserDisplayNamePayload, sess: Dict = Depends(require_session)):
+    clean_display = (payload.display_name or "").strip()[:80]
+    conn = get_db()
+    try:
+        cur = conn.execute("UPDATE users SET display_name=? WHERE id=?", (clean_display, user_id))
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="User not found")
+        conn.commit()
+    finally:
+        conn.close()
+    return {"status": "updated", "display_name": clean_display}
+
+
+@app.post("/api/users/{user_id}/password")
+async def admin_reset_user_password(user_id: int, payload: PasswordChangePayload, sess: Dict = Depends(require_session)):
+    if len(payload.new_password) < 10:
+        raise HTTPException(status_code=400, detail="Password must be at least 10 characters.")
+    conn = get_db()
+    try:
+        cur = conn.execute("UPDATE users SET password_hash=? WHERE id=?", (hash_password(payload.new_password), user_id))
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="User not found")
+        if user_id != sess["user_id"]:
+            conn.execute("DELETE FROM sessions WHERE user_id=?", (user_id,))
+        conn.commit()
+    finally:
+        conn.close()
+    return {"status": "updated", "sessions_revoked": user_id != sess["user_id"]}
+
+
 @app.post("/api/users/{user_id}/toggle-2fa")
 async def toggle_user_2fa(user_id: int, sess: Dict = Depends(require_session)):
     conn = get_db()
@@ -1088,7 +1138,10 @@ async def toggle_user_2fa(user_id: int, sess: Dict = Depends(require_session)):
             secret = pyotp.random_base32()
             conn.execute("UPDATE users SET totp_enabled=1, totp_secret=? WHERE id=?", (secret, user_id))
             conn.commit()
-            uri = pyotp.totp.TOTP(secret).provisioning_uri(name=user["username"], issuer_name=(get_branding_dict(get_db())["short_name"] if "get_branding_dict" in globals() else "Unified Ops"))
+            uri = pyotp.totp.TOTP(secret).provisioning_uri(
+                name=user["username"],
+                issuer_name=(get_branding_dict(get_db())["short_name"] if "get_branding_dict" in globals() else "Unified Ops")
+            )
             return {"status": "enabled", "totp_secret": secret, "totp_uri": uri}
     finally:
         conn.close()
@@ -1191,7 +1244,6 @@ async def get_dashboard_data(sess: Dict = Depends(require_session)):
         safe_cfg.pop("api_20i_key", None)
         safe_cfg.pop("meshcentral_login_key", None)
     else:
-        # Never expose tokens, keys, or webhooks to Mid or Staff accounts
         safe_cfg = {
             "rustdesk_web_url": raw_cfg.get("rustdesk_web_url", ""),
             "has_gemini_key": bool(raw_cfg.get("gemini_api_key")),
@@ -1201,6 +1253,7 @@ async def get_dashboard_data(sess: Dict = Depends(require_session)):
 
     return {
         "current_user": sess["username"],
+        "current_display_name": sess["display_name"],
         "current_role": sess["role"],
         "csrf_token": sess["csrf_token"],
         "last_poll": CACHE["last_poll"],
@@ -1383,7 +1436,7 @@ async def add_manual_whmcs_log(item: ManualTrackerLog, sess: Dict = Depends(requ
             "slug": "manual",
             "changelog": item.update_log.strip(),
             "ip": (item.ip_address or "").strip(),
-            "added_by": sess["username"]
+            "added_by": sess["display_name"]
         },
         timeout=15.0
     )
@@ -1469,7 +1522,7 @@ async def execute_wp_update(req: WPUpdateRequest, sess: Dict = Depends(require_s
                         "new_version": version_str,
                         "changelog": changelog_text[:1500],
                         "ip": base_url,
-                        "added_by": sess["username"]
+                        "added_by": sess["display_name"]
                     },
                     timeout=15.0
                 )

@@ -1,5 +1,6 @@
 let CSRF_TOKEN = '';
 let CURRENT_USER = '';
+let CURRENT_DISPLAY_NAME = '';
 let CURRENT_ROLE = 'staff';
 let AGENT_TOKEN = '';
 let HAS_MESH_KEY = false;
@@ -22,6 +23,13 @@ function formatRoleBadge(role) {
   if (role === 'full') return '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60 text-[9px] uppercase">Full</span>';
   if (role === 'mid') return '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700/60 text-[9px] uppercase">Mid</span>';
   return '<span class="ml-1 px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-700/60 text-[9px] uppercase">Staff</span>';
+}
+
+function renderCurrentUserBadge() {
+  const el = document.getElementById('current-user');
+  if (!el) return;
+  el.innerHTML = `${escapeHtml(CURRENT_DISPLAY_NAME || CURRENT_USER)}${formatRoleBadge(CURRENT_ROLE)}`;
+  el.title = `Login username: ${CURRENT_USER}`;
 }
 
 function getCollapsedState() {
@@ -204,11 +212,12 @@ async function loadDashboard() {
   const data = await res.json();
   CSRF_TOKEN = data.csrf_token;
   CURRENT_USER = data.current_user || '';
+  CURRENT_DISPLAY_NAME = data.current_display_name || CURRENT_USER;
   applyRoleUi(data.current_role || 'staff');
 
   document.getElementById('login-screen').classList.add('hidden');
   document.getElementById('main-app').classList.remove('hidden');
-  document.getElementById('current-user').innerHTML = `${escapeHtml(CURRENT_USER)}${formatRoleBadge(CURRENT_ROLE)}`;
+  renderCurrentUserBadge();
   document.getElementById('last-poll').textContent = data.last_poll || 'Just now';
 
   const w = data.whmcs || {};
@@ -273,6 +282,7 @@ async function pollNow() {
 async function openUsersModal() {
   if (CURRENT_ROLE !== 'full') return showToast('Full access required to manage users.', true);
   document.getElementById('totp-setup-box').classList.add('hidden');
+  document.getElementById('admin-reset-pass-box')?.classList.add('hidden');
   await loadUsersList();
   openModal('modal-users');
 }
@@ -284,9 +294,17 @@ async function loadUsersList() {
   document.getElementById('users-tbody').innerHTML = users.map(u => {
     const isSelf = u.username === CURRENT_USER;
     const role = u.role || 'staff';
+    const dispVal = u.display_name || '';
+    const shownLabel = dispVal || u.username;
     return `
       <tr>
-        <td class="p-2.5 font-bold text-white">${escapeHtml(u.username)}</td>
+        <td class="p-2.5">
+          <div class="flex items-center gap-1.5">
+            <input id="user-disp-${Number(u.id)}" value="${escapeHtml(dispVal)}" placeholder="${escapeHtml(u.username)}" maxlength="80" onkeydown="if(event.key==='Enter'){event.preventDefault();updateUserDisplayName(${Number(u.id)}, decodeURIComponent('${safeJsArg(u.username)}'));}" class="w-36 sm:w-44 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] text-white">
+            <button type="button" onclick="updateUserDisplayName(${Number(u.id)}, decodeURIComponent('${safeJsArg(u.username)}'))" class="px-2 py-1 bg-blue-700 hover:bg-blue-600 text-white rounded text-[10px] font-semibold">Save</button>
+          </div>
+          <div class="text-[10px] text-slate-500 mt-0.5 font-mono">Login: ${escapeHtml(u.username)}</div>
+        </td>
         <td class="p-2.5">
           <select onchange="updateUserRole(${Number(u.id)}, this.value)" ${isSelf ? 'disabled title="Cannot change your own role"' : ''} class="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] text-white ${isSelf ? 'opacity-60 cursor-not-allowed' : ''}">
             <option value="full" ${role === 'full' ? 'selected' : ''}>Full (Everything)</option>
@@ -299,16 +317,99 @@ async function loadUsersList() {
             ${u.totp_enabled ? '2FA Active' : 'Password Only'}
           </span>
         </td>
-        <td class="p-2.5 text-slate-400">${escapeHtml(u.created_at)}</td>
-        <td class="p-2.5 text-right space-x-1.5 whitespace-nowrap">
-          <button onclick="toggle2FA(${Number(u.id)})" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded">
+        <td class="p-2.5 text-slate-400 whitespace-nowrap">${escapeHtml(u.created_at)}</td>
+        <td class="p-2.5 text-right space-x-1 whitespace-nowrap">
+          <button type="button" onclick="openAdminResetPassword(${Number(u.id)}, decodeURIComponent('${safeJsArg(u.username)}'), decodeURIComponent('${safeJsArg(shownLabel)}'))" class="px-2 py-1 bg-amber-900/70 hover:bg-amber-700 text-amber-200 rounded">🔑 Password</button>
+          <button type="button" onclick="toggle2FA(${Number(u.id)})" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded">
             ${u.totp_enabled ? 'Disable 2FA' : 'Enable 2FA'}
           </button>
-          <button onclick="deleteUser(${Number(u.id)})" class="px-2 py-1 bg-rose-950 hover:bg-rose-800 text-rose-300 rounded">Delete</button>
+          <button type="button" onclick="deleteUser(${Number(u.id)})" class="px-2 py-1 bg-rose-950 hover:bg-rose-800 text-rose-300 rounded">Delete</button>
         </td>
       </tr>
     `;
   }).join('');
+}
+
+async function updateUserDisplayName(uid, username) {
+  const inp = document.getElementById(`user-disp-${uid}`);
+  if (!inp) return;
+  const newDisplay = inp.value.trim();
+  const res = await apiFetch(`/api/users/${uid}/display-name`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ display_name: newDisplay })
+  });
+  if (res.ok) {
+    if (username === CURRENT_USER) {
+      CURRENT_DISPLAY_NAME = newDisplay || CURRENT_USER;
+      renderCurrentUserBadge();
+    }
+    showToast(`Display name updated for ${username}.`);
+    await loadUsersList();
+  } else {
+    const d = await res.json().catch(() => ({}));
+    showToast(d.detail || 'Failed to update display name.', true);
+  }
+}
+
+function openAdminResetPassword(uid, username, displayName) {
+  const box = document.getElementById('admin-reset-pass-box');
+  if (!box) return;
+  document.getElementById('reset-user-id').value = String(uid);
+  document.getElementById('reset-user-label').textContent = displayName && displayName !== username
+    ? `${displayName} (${username})`
+    : username;
+  document.getElementById('admin-reset-p1').value = '';
+  document.getElementById('admin-reset-p2').value = '';
+  const errEl = document.getElementById('admin-reset-err');
+  if (errEl) {
+    errEl.textContent = '';
+    errEl.classList.add('hidden');
+  }
+  box.classList.remove('hidden');
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  setTimeout(() => document.getElementById('admin-reset-p1')?.focus(), 40);
+}
+
+function closeAdminResetPassword() {
+  document.getElementById('admin-reset-pass-box')?.classList.add('hidden');
+}
+
+async function submitAdminResetPassword(e) {
+  e.preventDefault();
+  const uid = Number(document.getElementById('reset-user-id').value);
+  const label = document.getElementById('reset-user-label').textContent;
+  const p1 = document.getElementById('admin-reset-p1').value;
+  const p2 = document.getElementById('admin-reset-p2').value;
+  const errEl = document.getElementById('admin-reset-err');
+
+  errEl.classList.add('hidden');
+  if (p1.length < 10) {
+    errEl.textContent = 'Password must be at least 10 characters.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  if (p1 !== p2) {
+    errEl.textContent = 'Passwords do not match.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  const res = await apiFetch(`/api/users/${uid}/password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ new_password: p1 })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    errEl.textContent = data.detail || 'Failed to reset password.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  closeAdminResetPassword();
+  showToast(data.sessions_revoked
+    ? `Password updated for ${label} and existing sessions signed out.`
+    : `Password updated for ${label}.`);
 }
 
 async function updateUserRole(uid, newRole) {
@@ -351,6 +452,7 @@ async function submitNewUser(e) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       username: document.getElementById('new-user-name').value,
+      display_name: document.getElementById('new-user-display')?.value || '',
       password: document.getElementById('new-user-pass').value,
       role: document.getElementById('new-user-role')?.value || 'staff',
       enable_2fa: document.getElementById('new-user-2fa').checked

@@ -1886,7 +1886,7 @@ def register_livechat(app, get_db, require_session):
                 raise HTTPException(status_code=404, detail="Chat session not found")
             conn.execute(
                 "INSERT INTO livechat_messages (session_id, direction, sender_name, body, ts) VALUES (?, 'out', ?, ?, ?)",
-                (session_id, sess["username"], body, now_ts)
+                (session_id, (sess.get("display_name") or sess["username"]), body, now_ts)
             )
             conn.execute(
                 "UPDATE livechat_sessions SET status='open', last_message=?, last_ts=?, unread_count=0 WHERE session_id=?",
@@ -1913,7 +1913,7 @@ def register_livechat(app, get_db, require_session):
                 """INSERT INTO livechat_messages
                    (session_id, direction, sender_name, body, media_file, media_mime, media_orig_name, ts)
                    VALUES (?, 'out', ?, ?, ?, ?, ?, ?)""",
-                (session_id, sess["username"], caption, stored_name, mime, orig_name, now_ts)
+                (session_id, (sess.get("display_name") or sess["username"]), caption, stored_name, mime, orig_name, now_ts)
             )
             conn.execute(
                 "UPDATE livechat_sessions SET status='open', last_message=?, last_ts=?, unread_count=0 WHERE session_id=?",

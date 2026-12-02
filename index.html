@@ -623,7 +623,7 @@
 
   <!-- MODAL: USERS & 2FA SECURITY MANAGEMENT -->
   <div id="modal-users" class="fixed inset-0 modal-bg hidden items-center justify-center z-50 p-4">
-    <div class="card max-w-2xl w-full p-6 max-h-[92vh] overflow-y-auto">
+    <div class="card max-w-3xl w-full p-6 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-lg font-bold text-white">Portal Users, Passwords & TOTP 2FA</h3>
         <button onclick="closeModal('modal-users')" class="text-slate-400 hover:text-white">✕</button>
@@ -633,7 +633,7 @@
         <table class="w-full text-left text-xs border border-slate-800 rounded">
           <thead class="bg-slate-900 text-slate-400">
             <tr>
-              <th class="p-2.5">Username</th>
+              <th class="p-2.5">Display Name / Login</th>
               <th class="p-2.5">Permission Level</th>
               <th class="p-2.5">2FA Status</th>
               <th class="p-2.5">Created</th>
@@ -642,6 +642,29 @@
           </thead>
           <tbody id="users-tbody" class="divide-y divide-slate-800"></tbody>
         </table>
+      </div>
+
+      <div id="admin-reset-pass-box" class="hidden bg-amber-950/40 border border-amber-700 rounded p-4 mb-6 text-xs">
+        <div class="flex items-center justify-between mb-2">
+          <div class="font-bold text-amber-300">🔑 Reset Password for <span id="reset-user-label" class="text-white"></span></div>
+          <button type="button" onclick="closeAdminResetPassword()" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <form onsubmit="submitAdminResetPassword(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+          <input type="hidden" id="reset-user-id" value="">
+          <div>
+            <label class="block text-slate-300 mb-1">New Password (min 10 chars)</label>
+            <input id="admin-reset-p1" type="password" required minlength="10" autocomplete="new-password" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white">
+          </div>
+          <div>
+            <label class="block text-slate-300 mb-1">Confirm New Password</label>
+            <input id="admin-reset-p2" type="password" required minlength="10" autocomplete="new-password" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white">
+          </div>
+          <div class="flex gap-1.5">
+            <button type="submit" class="flex-1 py-1.5 bg-amber-600 hover:bg-amber-500 text-white font-semibold rounded">Set Password</button>
+            <button type="button" onclick="closeAdminResetPassword()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded">Cancel</button>
+          </div>
+          <div id="admin-reset-err" class="sm:col-span-3 text-rose-400 hidden"></div>
+        </form>
       </div>
 
       <div id="totp-setup-box" class="hidden bg-emerald-950/40 border border-emerald-700 rounded p-4 mb-6 text-xs">
@@ -662,6 +685,10 @@
           <div>
             <label class="block text-slate-400 text-xs mb-1">Username *</label>
             <input id="new-user-name" required class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white">
+          </div>
+          <div>
+            <label class="block text-slate-400 text-xs mb-1">Display Name (shown in portal &amp; chats)</label>
+            <input id="new-user-display" maxlength="80" placeholder="e.g. Alex Tovey" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white">
           </div>
           <div>
             <label class="block text-slate-400 text-xs mb-1">Password (min 10 chars) *</label>
@@ -1228,7 +1255,7 @@
 
   <div id="toast" class="fixed bottom-5 right-5 hidden px-4 py-3 rounded shadow-lg text-sm font-medium z-50"></div>
 
-  <script src="/static/js/core.js?v=8"></script>
+  <script src="/static/js/core.js?v=9"></script>
   <script src="/static/js/servers.js?v=2"></script>
   <script src="/static/js/wordpress.js?v=3"></script>
   <script src="/static/js/whmcs.js?v=4"></script>
