@@ -1,0 +1,22 @@
+# Live databases, media, branding uploads & backups
+data/
+waha_sessions/
+
+# Secrets & environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python & OS artifacts
+__pycache__/
+*.pyc
+*.pyo
+*.db
+*.sqlite
+*.sqlite3*
+*.tar.gz
+*.zip
+*.log
+.DS_Store

@@ -1,0 +1,1348 @@
+<<<<<<< HEAD
+	<!DOCTYPE html>
+=======
+<!DOCTYPE html>
+>>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<<<<<<< HEAD
+  <link id="dynamic-favicon" rel="icon" type="image/png" href="/img/frame1.png">
+  <title>Monster IT | Unified Operations Center</title>
+  <link rel="stylesheet" href="/static/css/tailwind.css?v=1">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
+=======
+  <title>Monster IT | Unified Operations Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+>>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
+  <style>
+    html { scroll-behavior: smooth; }
+    body { background-color: #0b0e14; color: #e2e8f0; font-family: Inter, system-ui, sans-serif; }
+    .card { background-color: #151921; border: 1px solid #262c3a; border-radius: 0.5rem; }
+    .modal-bg { background-color: rgba(0, 0, 0, 0.78); }
+    .clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  </style>
+<<<<<<< HEAD
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const frames = [
+        '/img/frame1.png', '/img/frame2.png', '/img/frame3.png', '/img/frame4.png',
+        '/img/frame5.png', '/img/frame6.png', '/img/frame7.png', '/img/frame8.png',
+        '/img/frame9.png', '/img/frame10.png', '/img/frame11.png', '/img/frame12.png',
+        '/img/frame13.png', '/img/frame14.png'
+      ];
+      const favicon = document.getElementById('dynamic-favicon');
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (favicon && !prefersReducedMotion) {
+        let currentFrame = 0;
+        setInterval(() => {
+          currentFrame = (currentFrame + 1) % frames.length;
+          if (!window.__customFaviconActive) favicon.href = frames[currentFrame];
+        }, 200);
+      }
+    });
+  </script>
+  <link rel="stylesheet" href="/static/css/mobile.css?v=1">
+  <link rel="stylesheet" href="/static/css/rbac.css?v=3">
+=======
+>>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
+</head>
+<body class="min-h-screen">
+
+  <!-- LOGIN OVERLAY SCREEN -->
+  <div id="login-screen" class="fixed inset-0 bg-[#0b0e14] flex items-center justify-center z-50 p-4 hidden">
+    <div class="card max-w-md w-full p-6 shadow-2xl">
+<<<<<<< HEAD
+      <div class="flex flex-col items-center text-center gap-3 mb-4">
+        <img src="/img/logo.gif" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" alt="Monster IT Logo" class="h-[150px] w-auto object-contain">
+        <span class="hidden w-16 h-16 rounded bg-emerald-500/20 border border-emerald-500/40 items-center justify-center text-emerald-400 font-bold text-xl">M</span>
+=======
+      <div class="flex items-center gap-2 mb-2">
+        <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+>>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
+        <h1 class="text-xl font-bold text-white">Monster IT Operations Portal</h1>
+      </div>
+      <p class="text-xs text-slate-400 mb-6">Protected by PBKDF2-SHA256, Brute-Force Lockout & TOTP 2FA</p>
+      <form onsubmit="submitLogin(event)" class="space-y-4 text-sm">
+        <div>
+          <label class="block text-slate-400 mb-1">Username</label>
+          <input id="login-user" required autocomplete="username" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Password</label>
+          <input id="login-pass" type="password" required autocomplete="current-password" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+        </div>
+        <div id="login-2fa-box" class="hidden">
+          <label class="block text-emerald-400 mb-1 font-semibold">6-Digit 2FA Authenticator Code</label>
+          <input id="login-totp" placeholder="123456" inputmode="numeric" class="w-full bg-slate-900 border border-emerald-600 rounded px-3 py-2 text-white tracking-widest text-center text-lg">
+        </div>
+        <div id="login-error" class="text-xs text-rose-400 hidden"></div>
+        <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded">
+          Sign In Securely
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN PORTAL SHELL (SIDEBAR + CONTENT) -->
+  <div id="main-app" class="min-h-screen flex hidden">
+
+    <!-- MOBILE SIDEBAR BACKDROP -->
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-black/70 z-40 hidden lg:hidden"></div>
+
+    <!-- SIDE NAVIGATION MENU -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 h-screen w-60 shrink-0 bg-[#11151d] border-r border-slate-800 flex flex-col z-40 -translate-x-full lg:translate-x-0 transition-transform duration-200">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span class="font-bold text-white text-sm tracking-tight">Monster IT Ops</span>
+        </div>
+        <button onclick="toggleMobileSidebar()" class="lg:hidden text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto p-3 space-y-1 text-xs">
+        <div class="px-2 pt-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Quick Jump</div>
+
+        <a href="#sec-whmcs" onclick="jumpToSection('whmcs')" class="flex items-center justify-between px-2.5 py-2 rounded text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <span>📊 WHMCS Health</span>
+          <span id="nav-count-tickets" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">-</span>
+        </a>
+        <a href="#sec-servers" onclick="jumpToSection('servers')" class="flex items-center justify-between px-2.5 py-2 rounded text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <span>🖥 Servers & Plesk</span>
+          <span id="nav-count-servers" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">0</span>
+        </a>
+        <a href="#sec-rustdesk" onclick="jumpToSection('rustdesk')" class="flex items-center justify-between px-2.5 py-2 rounded text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <span>⚡ RustDesk Fleet</span>
+          <span id="nav-count-rustdesk" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">0</span>
+        </a>
+        <a href="#sec-unifi" onclick="jumpToSection('unifi')" class="flex items-center justify-between px-2.5 py-2 rounded text-slate-300 hover:bg-slate-800/80 hover:text-white">
+<<<<<<< HEAD
+          <span>📡 Client Broadband & Sites</span>
+          <span id="nav-count-unifi" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">0</span>
+        </a>
+        <a href="#sec-xcitium" onclick="jumpToSection('xcitium')" class="flex items-center justify-between px-2.5 py-2 rounded text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <span>🛡 Xcitium EDR</span>
+          <span id="nav-count-xcitium" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">-</span>
+        </a>
+=======
+          <span>📡 UniFi Network</span>
+          <span id="nav-count-unifi" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">0</span>
+        </a>
+>>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
+        <a href="#sec-sites" onclick="jumpToSection('sites')" class="flex items-center justify-between px-2.5 py-2 rounded text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <span>🌐 WordPress Fleet</span>
+          <span id="nav-count-sites" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">0</span>
+        </a>
+        <a id="nav-20i" href="#section-20i" onclick="jumpToSection('20i')" class="hidden flex items-center justify-between px-2.5 py-2 rounded text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <span>☁ 20i Packages</span>
+          <span id="nav-count-20i" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">0</span>
+        </a>
+        <a href="#sec-logs" onclick="jumpToSection('logs')" class="flex items-center justify-between px-2.5 py-2 rounded text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <span>📝 Update Tracker</span>
+          <span id="nav-count-logs" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">0</span>
+        </a>
+<<<<<<< HEAD
+        <a href="#sec-svcstatus" onclick="jumpToSection('svcstatus')" class="flex items-center justify-between px-2.5 py-2 rounded text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <span>📶 ISP & Cloud Status</span>
+          <span id="nav-count-svcstatus" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">-</span>
+        </a>
+=======
+>>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
+
+        <div class="px-2 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Layout</div>
+        <div class="grid grid-cols-2 gap-1.5 px-1">
+          <button onclick="setAllSections(false)" class="px-2 py-1.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 text-[11px]">Expand All</button>
+          <button onclick="setAllSections(true)" class="px-2 py-1.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 text-[11px]">Minimize All</button>
+        </div>
+
+        <div class="px-2 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Tools</div>
+<<<<<<< HEAD
+        <button onclick="toggleWhatsAppDrawer(); closeMobileSidebar();" class="w-full flex items-center justify-between px-2.5 py-2 rounded bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-600 hover:text-white font-semibold">
+          <span>💬 Business WhatsApp</span>
+          <span id="nav-count-whatsapp" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">0</span>
+        </button>
+	<button onclick="toggleLiveChatDrawer(); closeMobileSidebar();" class="w-full flex items-center justify-between px-2.5 py-2 rounded bg-sky-600/20 border border-sky-500/40 text-sky-300 hover:bg-sky-600 hover:text-white font-semibold">
+          <span>🛟 Live Support Chat</span>
+          <span id="nav-count-livechat" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">0</span>
+        </button>
+        <button id="nav-btn-backups" onclick="openBackupsModal(); closeMobileSidebar();" class="w-full text-left px-2.5 py-2 rounded bg-cyan-600/20 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-600 hover:text-white font-semibold">
+          💾 Backup Manager
+        </button>
+        <button onclick="openWhmcsHub('tickets'); closeMobileSidebar();" class="w-full text-left px-2.5 py-2 rounded bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-600 hover:text-white font-semibold">
+          🎫 WHMCS Ticket Hub
+        </button>
+        <button onclick="openEmailModal(); closeMobileSidebar();" class="w-full text-left px-2.5 py-2 rounded bg-amber-600/20 border border-amber-500/30 text-amber-300 hover:bg-amber-600 hover:text-white font-semibold">
+=======
+        <button onclick="openWhmcsHub('tickets'); closeMobileSidebar();" class="w-full text-left px-2.5 py-2 rounded bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-600 hover:text-white font-semibold">
+          🎫 WHMCS Ticket Hub
+        </button>
+	<button onclick="openEmailModal(); closeMobileSidebar();" class="w-full text-left px-2.5 py-2 rounded bg-amber-600/20 border border-amber-500/30 text-amber-300 hover:bg-amber-600 hover:text-white font-semibold">
+>>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
+          📧 Email Alerts (OAuth/SMTP)
+        </button>
+        <button onclick="toggleGeminiDrawer(); closeMobileSidebar();" class="w-full text-left px-2.5 py-2 rounded bg-gradient-to-r from-blue-600/20 to-indigo-600/20 border border-blue-500/30 text-blue-300 hover:from-blue-600 hover:to-indigo-600 hover:text-white font-semibold">
+          ✨ Gemini AI Assistant
+        </button>
+        <a href="https://www.monster-it.co.uk/admin" target="_blank" class="block px-2.5 py-2 rounded text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          🔗 WHMCS Admin ↗
+        </a>
+      </nav>
+
+      <div class="p-3 border-t border-slate-800 text-[11px] text-slate-400 space-y-2">
+        <div class="flex items-center justify-between">
+          <span>User: <strong id="current-user" class="text-slate-200">-</strong></span>
+          <button onclick="logout()" class="text-rose-400 hover:underline">Sign Out</button>
+        </div>
+<<<<<<< HEAD
+        <button type="button" onclick="openChangePasswordModal(); closeMobileSidebar();" class="w-full px-2.5 py-1.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 text-[11px] font-medium text-left">🔑 Change Password</button>
+=======
+>>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
+        <div class="text-[10px] text-slate-500 truncate">Synced: <span id="last-poll">Loading...</span></div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 min-w-0 p-4 md:p-6">
+      <header class="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-slate-800">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleMobileSidebar()" class="lg:hidden px-2.5 py-1.5 rounded bg-slate-800 border border-slate-700 text-slate-200 text-sm">☰</button>
+<<<<<<< HEAD
+          <img src="/img/logo.gif" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" alt="Monster IT Logo" class="h-[150px] w-auto object-contain shrink-0">
+          <span class="hidden w-9 h-9 rounded bg-emerald-500/20 border border-emerald-500/40 items-center justify-center text-emerald-400 font-bold text-sm shrink-0">M</span>
+          <div>
+            <h1 class="text-xl md:text-2xl font-bold text-white tracking-tight">Monster IT Operations Portal</h1>
+            <p class="text-xs text-slate-400 mt-0.5">Yum Yum</p>
+=======
+          <div>
+            <h1 class="text-xl md:text-2xl font-bold text-white tracking-tight">Monster IT Operations Portal</h1>
+            <p class="text-xs text-slate-400 mt-0.5">Unified Server, Plesk, RustDesk, UniFi, WordPress, 20i & WHMCS Command Center</p>
+>>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="toggleGeminiDrawer()" class="px-3 py-2 text-xs font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded shadow">
+            ✨ Gemini AI
+          </button>
+<<<<<<< HEAD
+          <button onclick="toggleWhatsAppDrawer()" class="px-3 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded shadow flex items-center gap-1.5">
+            <span>💬 WhatsApp</span>
+            <span id="hdr-count-whatsapp" class="px-1.5 py-0.5 rounded bg-slate-900/70 text-emerald-200 text-[10px]">0</span>
+          </button>
+	 <button onclick="toggleLiveChatDrawer()" class="px-3 py-2 text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white rounded shadow flex items-center gap-1.5">
+            <span>🛟 Live Chat</span>
+            <span id="hdr-count-livechat" class="px-1.5 py-0.5 rounded bg-slate-900/70 text-sky-200 text-[10px]">0</span>
+         </button>
+=======
+>>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
+          <button onclick="pollNow()" id="btn-refresh" class="px-3 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700">
+            ↻ Refresh All
+          </button>
+          <button onclick="openModal('modal-site')" class="px-3 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded">
+            + Add WP Site
+          </button>
+          <button onclick="openAddServerModal()" class="px-3 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded">
+            + Add Server
+          </button>
+          <button onclick="openUsersModal()" class="px-3 py-2 text-xs font-semibold bg-emerald-700 hover:bg-emerald-600 text-white rounded">
+            👥 Users & 2FA
+          </button>
+          <button onclick="openModal('modal-settings')" class="px-3 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 rounded border border-slate-700">
+            ⚙ Settings
+          </button>
+        </div>
+      </header>
+
+      <!-- 1. WHMCS BUSINESS HEALTH ROW (CLICKABLE) -->
+      <section id="sec-whmcs" class="mb-6 scroll-mt-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <button onclick="toggleSection('whmcs')" class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-300 hover:text-white">
+            <span id="chev-whmcs" class="text-xs text-slate-500">▼</span>
+            <span>WHMCS Business & Support Health (Click any card to action)</span>
+          </button>
+          <div class="flex items-center gap-2">
+            <button onclick="openWhmcsHub('create')" class="px-2.5 py-1 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded">+ New Ticket</button>
+            <a href="https://www.monster-it.co.uk/admin" target="_blank" class="text-xs text-blue-400 hover:underline">Open WHMCS Admin ↗</a>
+          </div>
+        </div>
+        <div id="body-whmcs" class="grid grid-cols-2 sm:grid-cols-5 gap-4">
+          <div onclick="openWhmcsHub('tickets')" class="card p-4 border-l-4 border-emerald-500 cursor-pointer hover:bg-slate-800/70 transition">
+            <div class="text-xs text-slate-400 flex items-center justify-between"><span>Open Tickets</span><span class="text-[10px] text-emerald-400">View ↗</span></div>
+            <div id="w-tickets" class="text-3xl font-bold text-white mt-1">-</div>
+          </div>
+          <div onclick="openWhmcsHub('orders')" class="card p-4 border-l-4 border-blue-500 cursor-pointer hover:bg-slate-800/70 transition">
+            <div class="text-xs text-slate-400 flex items-center justify-between"><span>Pending Orders</span><span class="text-[10px] text-blue-400">View ↗</span></div>
+            <div id="w-orders" class="text-3xl font-bold text-white mt-1">-</div>
+          </div>
+          <div onclick="openWhmcsHub('clients')" class="card p-4 border-l-4 border-slate-500 cursor-pointer hover:bg-slate-800/70 transition">
+            <div class="text-xs text-slate-400 flex items-center justify-between"><span>Active Clients</span><span class="text-[10px] text-slate-400">View ↗</span></div>
+            <div id="w-clients" class="text-3xl font-bold text-white mt-1">-</div>
+          </div>
+          <div onclick="openWhmcsHub('unpaid')" class="card p-4 border-l-4 border-amber-500 cursor-pointer hover:bg-slate-800/70 transition">
+            <div class="text-xs text-slate-400 flex items-center justify-between"><span>Unpaid Invoices</span><span class="text-[10px] text-amber-400">View ↗</span></div>
+            <div id="w-unpaid" class="text-3xl font-bold text-amber-400 mt-1">-</div>
+          </div>
+          <div onclick="openWhmcsHub('overdue')" class="card p-4 border-l-4 border-rose-600 cursor-pointer hover:bg-slate-800/70 transition">
+            <div class="text-xs text-slate-400 flex items-center justify-between"><span>Overdue Invoices</span><span class="text-[10px] text-rose-400">View ↗</span></div>
+            <div id="w-overdue" class="text-3xl font-bold text-rose-500 mt-1">-</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. DIRECT SERVERS, BACKUPS & REMOTE ACCESS -->
+      <section id="sec-servers" class="mb-6 scroll-mt-4">
+        <div class="flex items-center justify-between mb-3">
+          <button onclick="toggleSection('servers')" class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-300 hover:text-white">
+            <span id="chev-servers" class="text-xs text-slate-500">▼</span>
+            <span>Direct Servers, Plesk Hosts, Backups & RMM Launchers</span>
+          </button>
+        </div>
+        <div id="body-servers">
+          <div id="servers-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- 2B. RUSTDESK DEVICE GROUPS & DEVICES -->
+      <section id="sec-rustdesk" class="mb-6 scroll-mt-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <button onclick="toggleSection('rustdesk')" class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-300 hover:text-white">
+            <span id="chev-rustdesk" class="text-xs text-slate-500">▼</span>
+            <span>RustDesk Device Groups & Remote Launchers</span>
+            <span id="rd-online-summary" class="text-[11px] font-normal normal-case text-emerald-400"></span>
+          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="flex items-center gap-1.5 text-xs text-slate-400 cursor-pointer">
+              <input type="checkbox" id="rd-online-only" onchange="renderRustDeskDevices()" class="rounded">
+              Online only
+            </label>
+            <input id="rd-filter" oninput="renderRustDeskDevices()" placeholder="Search device, user, ID..." class="bg-slate-900 border border-slate-700 rounded px-3 py-1 text-xs text-white">
+          </div>
+        </div>
+        <div id="body-rustdesk">
+          <div id="rd-group-tabs" class="flex flex-wrap gap-1.5 mb-3"></div>
+          <div id="rd-devices-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- 2C. UBIQUITI UNIFI SITE MANAGER -->
+<<<<<<< HEAD
+     <!-- 2C. CLIENT BROADBAND AND SITE DEVICES (UNIFI + TP-LINK OMADA) -->
+   <section id="sec-unifi" class="mb-6 scroll-mt-4">
+     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+       <button onclick="toggleSection('unifi')" class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-300 hover:text-white">
+         <span id="chev-unifi" class="text-xs text-slate-500">▼</span>
+         <span>Client Broadband and Site Devices</span>
+         <span id="unifi-summary" class="text-[11px] font-normal normal-case text-sky-400"></span>
+       </button>
+       <div class="flex flex-wrap items-center gap-2">
+         <input id="unifi-filter" oninput="renderUnifiView()" placeholder="Filter controllers, sites, devices..." class="bg-slate-900 border border-slate-700 rounded px-3 py-1 text-xs text-white">
+         <button onclick="openOmadaConfigModal()" class="px-2.5 py-1 text-xs font-semibold bg-teal-900/70 hover:bg-teal-700 text-teal-200 rounded border border-teal-700/60">⚙ TP-Link Omada</button>
+         <button onclick="openModal('modal-unifi-key')" class="px-2.5 py-1 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700">⚙ UniFi API Key</button>
+       </div>
+     </div>
+=======
+      <section id="sec-unifi" class="mb-6 scroll-mt-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <button onclick="toggleSection('unifi')" class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-300 hover:text-white">
+            <span id="chev-unifi" class="text-xs text-slate-500">▼</span>
+            <span>Ubiquiti UniFi Consoles, Sites & Devices</span>
+            <span id="unifi-summary" class="text-[11px] font-normal normal-case text-sky-400"></span>
+          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="unifi-filter" oninput="renderUnifiView()" placeholder="Filter consoles, sites, devices..." class="bg-slate-900 border border-slate-700 rounded px-3 py-1 text-xs text-white">
+            <button onclick="openModal('modal-unifi-key')" class="px-2.5 py-1 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700">⚙ UniFi API Key</button>
+          </div>
+        </div>
+>>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
+        <div id="body-unifi">
+          <div class="flex flex-wrap gap-1.5 mb-3 text-xs">
+            <button onclick="setUnifiTab('hosts')" id="utab-hosts" class="px-2.5 py-1 rounded bg-sky-600 text-white font-semibold">Consoles / Hosts</button>
+            <button onclick="setUnifiTab('sites')" id="utab-sites" class="px-2.5 py-1 rounded bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800">Sites & WAN</button>
+            <button onclick="setUnifiTab('devices')" id="utab-devices" class="px-2.5 py-1 rounded bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800">All Devices</button>
+          </div>
+          <div id="unifi-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+        </div>
+      </section>
+
+<<<<<<< HEAD
+      <!-- 2D. XCITIUM / ITARIAN EDR -->
+      <section id="sec-xcitium" class="mb-6 scroll-mt-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <button onclick="toggleSection('xcitium')" class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-300 hover:text-white">
+            <span id="chev-xcitium" class="text-xs text-slate-500">▼</span>
+            <span>Xcitium / ITarian Endpoint Security</span>
+            <span id="xcitium-summary" class="text-[11px] font-normal normal-case text-amber-400"></span>
+          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="xcitium-filter" oninput="renderXcitiumView()" placeholder="Filter Xcitium devices..." class="bg-slate-900 border border-slate-700 rounded px-3 py-1 text-xs text-white">
+            <button onclick="openXcitiumConfigModal()" class="px-2.5 py-1 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700">⚙ Xcitium API</button>
+          </div>
+        </div>
+        <div id="body-xcitium">
+          <div id="xcitium-container"></div>
+        </div>
+      </section>
+
+=======
+>>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
+      <!-- 3. WORDPRESS FLEET & REMOTE UPDATER -->
+      <section id="sec-sites" class="mb-6 scroll-mt-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <button onclick="toggleSection('sites')" class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-300 hover:text-white">
+            <span id="chev-sites" class="text-xs text-slate-500">▼</span>
+            <span>WordPress Websites, SSL Expiry & One-Click WHMCS Updater</span>
+          </button>
+          <button onclick="batchUpdateAllPlugins()" id="btn-batch-wp" class="px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded">
+            ⚡ Update All Pending Plugins Across Sites
+          </button>
+        </div>
+        <div id="body-sites">
+          <div id="sites-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- 4. 20i HOSTING PACKAGES & STACKCP SSO -->
+      <section id="section-20i" class="mb-6 scroll-mt-4 hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <button onclick="toggleSection('20i')" class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-300 hover:text-white">
+            <span id="chev-20i" class="text-xs text-slate-500">▼</span>
+            <span>20i Reseller Hosting Packages & 1-Click StackCP</span>
+          </button>
+          <input id="filter-20i" oninput="render20iPackages()" placeholder="Filter 20i domains..." class="bg-slate-900 border border-slate-700 rounded px-3 py-1 text-xs text-white">
+        </div>
+        <div id="body-20i">
+          <div id="grid-20i" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- 5. WHMCS SERVER UPDATE TRACKER -->
+      <section id="sec-logs" class="mb-8 scroll-mt-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <button onclick="toggleSection('logs')" class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-300 hover:text-white">
+            <span id="chev-logs" class="text-xs text-slate-500">▼</span>
+            <span>WHMCS Server Update Tracker (Last 25 Changelogs)</span>
+          </button>
+          <div class="flex items-center gap-2">
+            <input id="log-filter" oninput="renderWhmcsLogs()" placeholder="Filter by site, plugin, or admin..." class="bg-slate-900 border border-slate-700 rounded px-3 py-1 text-xs text-white">
+            <button onclick="openModal('modal-manual-log')" class="px-3 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded">
+              + Add Manual Log Entry
+            </button>
+          </div>
+        </div>
+        <div id="body-logs" class="card overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-900/90 text-slate-400 uppercase border-b border-slate-800">
+              <tr>
+                <th class="py-3 px-4 w-44">Server / Website</th>
+                <th class="py-3 px-4 w-36">IP / URL</th>
+                <th class="py-3 px-4">Update Changelog</th>
+                <th class="py-3 px-4 w-40">Last Updated</th>
+                <th class="py-3 px-4 w-28">Added By</th>
+                <th class="py-3 px-4 w-20 text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="whmcs-logs-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </section>
+<<<<<<< HEAD
+
+      <!-- 6. UK ISP & CLOUD SERVICE STATUS (VISUAL GRAPHS) -->
+      <section id="sec-svcstatus" class="mb-8 scroll-mt-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <button onclick="toggleSection('svcstatus')" class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-300 hover:text-white">
+            <span id="chev-svcstatus" class="text-xs text-slate-500">▶</span>
+            <span>UK ISP & Cloud Service Status (Live Probes & Official Feeds)</span>
+            <span id="svcstatus-summary" class="text-[11px] font-normal normal-case text-emerald-400"></span>
+          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="svcstatus-filter" oninput="renderServiceStatusView()" placeholder="Filter provider..." class="bg-slate-900 border border-slate-700 rounded px-3 py-1 text-xs text-white">
+            <button onclick="pollServiceStatusNow()" id="btn-poll-svcstatus" class="px-2.5 py-1 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700">↻ Probe All Now</button>
+          </div>
+        </div>
+        <div id="body-svcstatus" class="hidden">
+          <div id="svcstatus-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+      </section>
+=======
+>>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
+    </main>
+  </div>
+
+  <!-- MODAL: WHMCS OPERATIONS HUB -->
+  <div id="modal-whmcs-hub" class="fixed inset-0 modal-bg hidden items-center justify-center z-50 p-3 md:p-6">
+    <div class="card max-w-5xl w-full h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-[#11151d]">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🎫</span>
+          <h3 class="text-base font-bold text-white">WHMCS Operations Hub</h3>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <button onclick="switchWhmcsTab('tickets')" id="wtab-tickets" class="px-2.5 py-1.5 rounded bg-slate-800 text-slate-200">Tickets</button>
+          <button onclick="switchWhmcsTab('create')" id="wtab-create" class="px-2.5 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-semibold">+ New Ticket</button>
+          <button onclick="switchWhmcsTab('orders')" id="wtab-orders" class="px-2.5 py-1.5 rounded bg-slate-800 text-slate-200">Pending Orders</button>
+          <button onclick="switchWhmcsTab('clients')" id="wtab-clients" class="px-2.5 py-1.5 rounded bg-slate-800 text-slate-200">Clients</button>
+          <button onclick="switchWhmcsTab('unpaid')" id="wtab-unpaid" class="px-2.5 py-1.5 rounded bg-slate-800 text-slate-200">Unpaid</button>
+          <button onclick="switchWhmcsTab('overdue')" id="wtab-overdue" class="px-2.5 py-1.5 rounded bg-slate-800 text-slate-200">Overdue</button>
+          <button onclick="switchWhmcsTab('setup')" id="wtab-setup" class="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-300">⚙ API Setup</button>
+          <button onclick="closeModal('modal-whmcs-hub')" class="ml-2 px-2 py-1 text-slate-400 hover:text-white text-sm">✕</button>
+        </div>
+      </div>
+
+      <div id="whmcs-hub-body" class="flex-1 overflow-y-auto p-4 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- SLIDE-OUT DRAWER: GOOGLE GEMINI STAFF ASSISTANT -->
+  <div id="gemini-drawer" class="fixed inset-y-0 right-0 w-full max-w-lg bg-[#11151d] border-l border-slate-800 shadow-2xl z-50 flex flex-col hidden">
+    <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-[#151921]">
+      <div>
+        <h3 class="text-base font-bold text-white flex items-center gap-2">✨ Monster IT Gemini AI</h3>
+        <p class="text-[11px] text-slate-400">Live awareness of your servers, Plesk hosts, WP sites & WHMCS</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="clearAiHistory()" class="px-2 py-1 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 rounded">Clear</button>
+        <button onclick="toggleGeminiDrawer()" class="px-2.5 py-1 text-sm text-slate-400 hover:text-white">✕</button>
+      </div>
+    </div>
+
+    <div id="gemini-messages" class="flex-1 overflow-y-auto p-4 space-y-3 text-xs"></div>
+
+    <div class="p-3 border-t border-slate-800 bg-[#151921]">
+      <div class="flex flex-wrap gap-1.5 mb-2">
+        <button onclick="askGeminiPreset('Check all my servers, backups, and SSL certificates right now and tell me if anything needs attention.')" class="px-2 py-1 text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 rounded">🔍 Health Audit</button>
+        <button onclick="askGeminiPreset('Which WordPress sites have pending updates or Wordfence issues?')" class="px-2 py-1 text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 rounded">📦 WP Updates Check</button>
+      </div>
+      <form onsubmit="sendGeminiMessage(event)" class="flex gap-2">
+        <input id="gemini-input" required placeholder="Ask Gemini about servers, Plesk, WP, scripts, errors..." class="flex-1 bg-slate-900 border border-slate-700 rounded px-3 py-2 text-xs text-white">
+        <button type="submit" id="gemini-send-btn" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD OR EDIT SERVER / BACKUP -->
+  <div id="modal-server" class="fixed inset-0 modal-bg hidden items-center justify-center z-50 p-4">
+    <div class="card max-w-lg w-full p-6 max-h-[92vh] overflow-y-auto">
+      <h3 id="srv-modal-title" class="text-lg font-bold text-white mb-4">Add Server & Backup Monitor</h3>
+      <form onsubmit="submitServer(event)" class="space-y-3 text-sm">
+        <input type="hidden" id="srv-edit-id" value="">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1">Server Name *</label>
+            <input id="srv-name" required placeholder="e.g. Plesk Hosting Server 1" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">IP / Hostname *</label>
+            <input id="srv-ip" required placeholder="e.g. 212.227.x.x" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1">Server / OS Type</label>
+            <select id="srv-os" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+              <option value="linux">Linux Server (Ubuntu / Debian / RHEL)</option>
+              <option value="plesk">Plesk Server (Obsidian Linux)</option>
+              <option value="windows">Windows Server</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Provider / Location</label>
+            <input id="srv-provider" value="IONOS" placeholder="IONOS / 20i / Local" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Backup System to Monitor</label>
+          <select id="srv-backup-type" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+            <option value="plesk_backup">Plesk Backup Manager (PMM)</option>
+            <option value="ionos_acronis">IONOS Cloud Backup (Acronis Cyber Protect)</option>
+            <option value="windows_backup">Windows Server Backup (Event Log / Exporter)</option>
+            <option value="zerobyte">ZeroByte Backup (Snapshots & Repo Size)</option>
+            <option value="none">No Backup Monitoring (Hardware & Services Only)</option>
+          </select>
+        </div>
+        <div class="bg-slate-900/70 border border-slate-800 rounded p-3 space-y-2">
+          <div class="text-xs font-semibold text-slate-300">Connection Method (Leave blank if using the 1-Click Push Agent script):</div>
+          <div>
+            <label class="block text-slate-400 text-xs mb-1">Optional Direct Exporter URL (`node_exporter :9100` or `windows_exporter :9182`)</label>
+            <input id="srv-metrics-url" placeholder="Leave blank for Push Agent, or http://ip:9100/metrics" class="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-white text-xs">
+          </div>
+          <div>
+            <label class="block text-slate-400 text-xs mb-1">Optional Separate ZeroByte Exporter URL</label>
+            <input id="srv-backup-url" placeholder="Leave blank unless ZeroByte runs on a separate HTTP port" class="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-white text-xs">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1">Plesk Control Panel URL (`:8443`)</label>
+            <input id="srv-plesk" placeholder="https://server.domain.com:8443" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">RustDesk ID (`rustdesk://`)</label>
+            <input id="srv-rustdesk" placeholder="e.g. 192837465" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1">MeshCentral Node Link</label>
+            <input id="srv-mesh" placeholder="https://mesh.../?gotonode=..." class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Xcitium / Cloud Console URL</label>
+            <input id="srv-xcitium" placeholder="https://..." class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeModal('modal-server')" class="px-4 py-2 bg-slate-800 rounded text-slate-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded text-white font-semibold">Save Server</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: 1-CLICK AGENT INSTALLER SCRIPT GENERATOR -->
+  <div id="modal-agent-script" class="fixed inset-0 modal-bg hidden items-center justify-center z-50 p-4">
+    <div class="card max-w-2xl w-full p-6 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="agent-modal-title" class="text-lg font-bold text-white">1-Click Server & Backup Agent Setup</h3>
+        <button onclick="closeModal('modal-agent-script')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <p class="text-xs text-slate-400 mb-3">
+        Pre-filled with this server's ID and your secret token. Collects CPU Cores, RAM (Used/Total), Disk Count, Total Space, RAID Type, Disk Health, Plesk Version/Domains/Services, and Backup status every 5 minutes.
+      </p>
+      <pre id="agent-script-code" class="bg-slate-950 border border-slate-800 rounded p-3 text-xs text-emerald-400 font-mono overflow-x-auto whitespace-pre-wrap max-h-96"></pre>
+      <div class="flex justify-end gap-2 mt-4">
+        <button onclick="copyAgentScript()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded">
+          📋 Copy Script to Clipboard
+        </button>
+        <button onclick="closeModal('modal-agent-script')" class="px-4 py-2 bg-slate-800 text-slate-300 text-xs rounded">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD WORDPRESS SITE -->
+  <div id="modal-site" class="fixed inset-0 modal-bg hidden items-center justify-center z-50 p-4">
+    <div class="card max-w-lg w-full p-6">
+      <h3 class="text-lg font-bold text-white mb-4">Add WordPress Website</h3>
+      <form onsubmit="submitSite(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-slate-400 mb-1">Site Name *</label>
+          <input id="site-name" required placeholder="e.g. My Website" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Site Base URL *</label>
+          <input id="site-url" type="url" required placeholder="https://mywebsite.com" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Monster Grafana Bridge Token (`mgb_token`)</label>
+          <input id="site-bridge-token" placeholder="Paste token from WP Admin -> Settings -> Grafana Bridge" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Status Endpoint Token (`grafana/v1/status`, optional)</label>
+          <input id="site-status-token" placeholder="8f3ke91a-xyz-turtletots" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1">Hosting Provider</label>
+            <input id="site-provider" value="20i" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">WHMCS Client URL</label>
+            <input id="site-whmcs" placeholder="Optional" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeModal('modal-site')" class="px-4 py-2 bg-slate-800 rounded text-slate-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded text-white font-semibold">Save Website</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD MANUAL WHMCS LOG -->
+  <div id="modal-manual-log" class="fixed inset-0 modal-bg hidden items-center justify-center z-50 p-4">
+    <div class="card max-w-lg w-full p-6">
+      <h3 class="text-lg font-bold text-white mb-4">Add Server Update Tracker Entry (Syncs to WHMCS)</h3>
+      <form onsubmit="submitManualLog(event)" class="space-y-3 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1">Server / Website Name *</label>
+            <input id="mlog-name" required placeholder="e.g. mywebsite" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">IP Address (Optional)</label>
+            <input id="mlog-ip" placeholder="e.g. 192.168.1.1" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Update Log Details *</label>
+          <textarea id="mlog-text" rows="4" required placeholder="Describe updates applied..." class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeModal('modal-manual-log')" class="px-4 py-2 bg-slate-800 rounded text-slate-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded text-white font-semibold">Post to WHMCS</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: USERS & 2FA SECURITY MANAGEMENT -->
+  <div id="modal-users" class="fixed inset-0 modal-bg hidden items-center justify-center z-50 p-4">
+    <div class="card max-w-2xl w-full p-6 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-white">Portal Users, Passwords & TOTP 2FA</h3>
+        <button onclick="closeModal('modal-users')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+
+      <div class="mb-6">
+        <table class="w-full text-left text-xs border border-slate-800 rounded">
+          <thead class="bg-slate-900 text-slate-400">
+            <tr>
+              <th class="p-2.5">Username</th>
+<<<<<<< HEAD
+              <th class="p-2.5">Permission Level</th>
+=======
+>>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
+              <th class="p-2.5">2FA Status</th>
+              <th class="p-2.5">Created</th>
+              <th class="p-2.5 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="users-tbody" class="divide-y divide-slate-800"></tbody>
+        </table>
+      </div>
+
+      <div id="totp-setup-box" class="hidden bg-emerald-950/40 border border-emerald-700 rounded p-4 mb-6 text-xs">
+        <div class="font-bold text-emerald-300 mb-2">Scan this QR Code in Google/Microsoft Authenticator or Bitwarden:</div>
+        <div class="flex flex-wrap items-center gap-4">
+          <img id="totp-qr-img" src="" alt="QR" class="w-36 h-36 rounded bg-white p-1">
+          <div>
+            <div class="text-slate-300 mb-1">Manual Secret Key:</div>
+            <code id="totp-secret-text" class="px-2 py-1 bg-slate-900 text-emerald-400 font-mono rounded text-sm"></code>
+            <p class="text-slate-400 mt-2">Once enabled, this user will be required to enter the 6-digit code at login.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-slate-800 text-sm">
+        <form onsubmit="submitNewUser(event)" class="space-y-3">
+          <h4 class="font-bold text-white text-xs uppercase tracking-wider">Add New Portal User</h4>
+          <div>
+            <label class="block text-slate-400 text-xs mb-1">Username *</label>
+            <input id="new-user-name" required class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white">
+          </div>
+          <div>
+            <label class="block text-slate-400 text-xs mb-1">Password (min 10 chars) *</label>
+            <input id="new-user-pass" type="password" required minlength="10" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white">
+          </div>
+<<<<<<< HEAD
+          <div>
+            <label class="block text-slate-400 text-xs mb-1">Permission Level *</label>
+            <select id="new-user-role" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-xs">
+              <option value="staff" selected>Staff (Interfaces only — No Delete, No API Keys)</option>
+              <option value="mid">Mid (Everything except API Keys & Users)</option>
+              <option value="full">Full (Everything including API Keys & Users)</option>
+            </select>
+          </div>
+=======
+>>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
+          <label class="flex items-center gap-2 text-xs text-slate-300">
+            <input type="checkbox" id="new-user-2fa" checked>
+            Require 2FA Authenticator App
+          </label>
+          <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded">
+            + Create User
+          </button>
+        </form>
+
+        <form onsubmit="submitOwnPassword(event)" class="space-y-3">
+          <h4 class="font-bold text-white text-xs uppercase tracking-wider">Change Your Password</h4>
+          <div>
+            <label class="block text-slate-400 text-xs mb-1">New Password (min 10 chars) *</label>
+            <input id="own-new-pass" type="password" required minlength="10" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white">
+          </div>
+          <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded">
+            Update My Password
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SETTINGS (WHMCS, GEMINI AI, 20i, MESHCENTRAL, RUSTDESK & ALERTS) -->
+  <div id="modal-settings" class="fixed inset-0 modal-bg hidden items-center justify-center z-50 p-4">
+    <div class="card max-w-2xl w-full p-6 max-h-[92vh] overflow-y-auto">
+      <h3 class="text-lg font-bold text-white mb-4">Global Integrations, Gemini AI, 20i, RustDesk & Alerts</h3>
+      <form onsubmit="submitSettings(event)" class="space-y-4 text-sm">
+        <div class="bg-slate-900/70 border border-slate-800 rounded p-3 space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider text-blue-400">✨ Google Gemini Staff AI</div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="md:col-span-2">
+              <label class="flex items-center justify-between text-slate-400 text-xs mb-1">
+                <span>Gemini API Key (Google AI Studio)</span>
+                <span id="badge-gemini-saved" class="hidden px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-700 text-[10px]">✓ Key Saved</span>
+              </label>
+              <input id="cfg-gemini-key" type="password" placeholder="Leave blank to keep existing key, or paste new AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-white text-xs">
+            </div>
+            <div>
+              <label class="block text-slate-400 text-xs mb-1">Gemini Model</label>
+              <select id="cfg-gemini-model" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-white text-xs">
+                <option value="gemini-2.5-flash">gemini-2.5-flash (Fast)</option>
+                <option value="gemini-2.5-pro">gemini-2.5-pro (Deep Reasoning)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/70 border border-slate-800 rounded p-3 space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">20i Hosting API, MeshCentral SSO, RustDesk Web & Outage Alerts</div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="flex items-center justify-between text-slate-400 text-xs mb-1">
+                <span>20i General API Key</span>
+                <span id="badge-20i-saved" class="hidden px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-700 text-[10px]">✓ Key Saved</span>
+              </label>
+              <input id="cfg-20i-key" type="password" placeholder="Leave blank to keep existing key, or paste new..." class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-white text-xs">
+            </div>
+            <div>
+              <label class="block text-slate-400 text-xs mb-1">Discord / Teams Outage Webhook URL</label>
+              <input id="cfg-alert-webhook" placeholder="https://discord.com/api/webhooks/..." class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-white text-xs">
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="flex items-center justify-between text-slate-400 text-xs mb-1">
+                <span>MeshCentral `loginKey`</span>
+                <span id="badge-mesh-saved" class="hidden px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-700 text-[10px]">✓ Key Saved</span>
+              </label>
+              <input id="cfg-mesh-key" type="password" placeholder="Leave blank to keep existing key, or paste 64-char hex..." class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-white text-xs">
+            </div>
+            <div>
+              <label class="block text-slate-400 text-xs mb-1">MeshCentral Username</label>
+              <input id="cfg-mesh-user" placeholder="user//admin" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-white text-xs">
+            </div>
+          </div>
+          <div>
+            <label class="block text-slate-400 text-xs mb-1">RustDesk Web Client URL (optional, e.g. https://rustdesk.monster-it.co.uk/webclient2)</label>
+            <input id="cfg-rustdesk-web" placeholder="https://rustdesk.monster-it.co.uk/webclient2" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-white text-xs">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 text-xs mb-1">WHMCS `grafana_status.php` URL</label>
+            <input id="cfg-whmcs-status-url" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-xs">
+          </div>
+          <div>
+            <label class="block text-slate-400 text-xs mb-1">WHMCS Status Token</label>
+            <input id="cfg-whmcs-status-token" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-xs">
+          </div>
+          <div>
+            <label class="block text-slate-400 text-xs mb-1">WHMCS ServerUpdateTracker URL</label>
+            <input id="cfg-whmcs-tracker-url" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-xs">
+          </div>
+          <div>
+            <label class="block text-slate-400 text-xs mb-1">WHMCS ServerUpdateTracker Key</label>
+            <input id="cfg-whmcs-tracker-key" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-white text-xs">
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-400 text-xs mb-1">Agent Push Webhook Token (`X-Agent-Token`)</label>
+          <input id="cfg-agent-token" readonly class="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-400 font-mono text-xs">
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeModal('modal-settings')" class="px-4 py-2 bg-slate-800 rounded text-slate-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded text-white font-semibold">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: UNIFI API KEY -->
+  <div id="modal-unifi-key" class="fixed inset-0 modal-bg hidden items-center justify-center z-50 p-4">
+    <div class="card max-w-md w-full p-6">
+      <h3 class="text-lg font-bold text-white mb-2">Ubiquiti UniFi Site Manager API</h3>
+      <p class="text-xs text-slate-400 mb-4">Generate your API key in <strong>unifi.ui.com → Settings → API Keys</strong> (use the Console Owner account for full visibility).</p>
+      <form onsubmit="submitUnifiKey(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-slate-400 text-xs mb-1">UniFi Site Manager API Key *</label>
+          <input id="cfg-unifi-key" type="password" required placeholder="Paste X-API-KEY here..." class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white text-xs">
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-unifi-key')" class="px-4 py-2 bg-slate-800 rounded text-slate-300 text-xs">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-sky-600 hover:bg-sky-500 rounded text-white font-semibold text-xs">Save API Key</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<<<<<<< HEAD
+  <!-- MODAL: EMAIL ALERTS (MICROSOFT 365 OAUTH, GOOGLE OAUTH, SMTP) -->
+=======
+<!-- MODAL: EMAIL ALERTS (MICROSOFT 365 OAUTH, GOOGLE OAUTH, SMTP) -->
+>>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
+  <div id="modal-email" class="fixed inset-0 modal-bg hidden items-center justify-center z-50 p-4">
+    <div class="card max-w-xl w-full p-6 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-white">📧 Email Alerts (Microsoft 365, Google & SMTP)</h3>
+        <button onclick="closeModal('modal-email')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+
+      <form onsubmit="saveEmailConfig(event)" class="space-y-4 text-xs">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1">Sending Provider</label>
+            <select id="em-provider" onchange="toggleEmailProviderFields()" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+              <option value="none">Disabled (None)</option>
+              <option value="microsoft">Microsoft 365 (OAuth2 + MFA)</option>
+              <option value="google">Google / Gmail (OAuth2 + MFA)</option>
+              <option value="smtp">Standard SMTP (Custom / App Password)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Alert Recipient Email(s) *</label>
+            <input id="em-alert-to" placeholder="alerts@monster-it.co.uk" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+          </div>
+        </div>
+
+        <!-- MICROSOFT 365 OAUTH2 -->
+        <div id="em-box-ms" class="hidden bg-slate-900/80 border border-slate-800 rounded p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sky-400 uppercase tracking-wider text-[11px]">Microsoft 365 Graph API (OAuth2)</span>
+            <span id="em-ms-status"></span>
+          </div>
+          <div class="text-[11px] text-slate-400">
+            In <strong>Entra ID → App registrations</strong>, add this Redirect URI (Web) and grant <code>Mail.Send</code> + <code>User.Read</code>:<br>
+            <code id="em-ms-redirect" class="text-emerald-400 select-all"></code>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-slate-400 mb-1">Tenant ID (or <code>common</code>)</label>
+              <input id="em-ms-tenant" value="common" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white">
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Application (Client) ID</label>
+              <input id="em-ms-client" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white">
+            </div>
+          </div>
+          <div>
+            <label class="flex items-center justify-between text-slate-400 mb-1">
+              <span>Client Secret Value</span>
+              <span id="em-ms-secret-badge" class="hidden text-emerald-400">✓ Saved</span>
+            </label>
+            <input id="em-ms-secret" type="password" placeholder="Leave blank to keep existing" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white">
+          </div>
+          <button type="button" onclick="startEmailOauth('microsoft')" class="w-full py-2 bg-sky-600 hover:bg-sky-500 text-white font-semibold rounded">
+            🔐 Sign In & Link Microsoft 365 Account (Supports MFA)
+          </button>
+        </div>
+
+        <!-- GOOGLE OAUTH2 -->
+        <div id="em-box-google" class="hidden bg-slate-900/80 border border-slate-800 rounded p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-rose-400 uppercase tracking-wider text-[11px]">Google / Gmail API (OAuth2)</span>
+            <span id="em-g-status"></span>
+          </div>
+          <div class="text-[11px] text-slate-400">
+            In <strong>Google Cloud Console → Credentials</strong>, enable Gmail API and add this Authorized Redirect URI:<br>
+            <code id="em-g-redirect" class="text-emerald-400 select-all"></code>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Google Client ID</label>
+            <input id="em-g-client" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white">
+          </div>
+          <div>
+            <label class="flex items-center justify-between text-slate-400 mb-1">
+              <span>Google Client Secret</span>
+              <span id="em-g-secret-badge" class="hidden text-emerald-400">✓ Saved</span>
+            </label>
+            <input id="em-g-secret" type="password" placeholder="Leave blank to keep existing" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white">
+          </div>
+          <button type="button" onclick="startEmailOauth('google')" class="w-full py-2 bg-rose-600 hover:bg-rose-500 text-white font-semibold rounded">
+            🔐 Sign In & Link Google Account (Supports MFA)
+          </button>
+        </div>
+
+        <!-- STANDARD SMTP -->
+        <div id="em-box-smtp" class="hidden bg-slate-900/80 border border-slate-800 rounded p-3.5 space-y-3">
+          <div class="font-bold text-emerald-400 uppercase tracking-wider text-[11px]">Standard SMTP Server</div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="col-span-2">
+              <label class="block text-slate-400 mb-1">SMTP Host</label>
+              <input id="em-smtp-host" placeholder="smtp.gmail.com or mail.domain.com" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white">
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Port</label>
+              <input id="em-smtp-port" type="number" value="587" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-slate-400 mb-1">SMTP Username</label>
+              <input id="em-smtp-user" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white">
+            </div>
+            <div>
+              <label class="flex items-center justify-between text-slate-400 mb-1">
+                <span>SMTP Password</span>
+                <span id="em-smtp-pass-badge" class="hidden text-emerald-400">✓ Saved</span>
+              </label>
+              <input id="em-smtp-pass" type="password" placeholder="Leave blank to keep existing" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 items-center">
+            <div>
+              <label class="block text-slate-400 mb-1">From Email (optional)</label>
+              <input id="em-from" placeholder="alerts@monster-it.co.uk" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white">
+            </div>
+            <label class="flex items-center gap-2 text-slate-300 mt-4">
+              <input type="checkbox" id="em-smtp-tls" checked> Use STARTTLS (Port 587)
+            </label>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800">
+          <button type="button" id="btn-test-email" onclick="sendTestEmailAlert()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded font-semibold">
+            ✉ Send Test Email
+          </button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeModal('modal-email')" class="px-4 py-2 bg-slate-800 rounded text-slate-300">Close</button>
+            <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded">Save Settings</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<<<<<<< HEAD
+  <!-- MODAL: XCITIUM API CONFIG -->
+  <div id="modal-xcitium-key" class="fixed inset-0 modal-bg hidden items-center justify-center z-50 p-4">
+    <div class="card max-w-md w-full p-6">
+      <h3 class="text-lg font-bold text-white mb-2">🛡 Xcitium / ITarian API Setup</h3>
+      <p class="text-xs text-slate-400 mb-4">Generate your token in <strong>Xcitium Portal → Profile → Settings → API Tokens</strong>.</p>
+      <form onsubmit="submitXcitiumConfig(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="flex items-center justify-between text-slate-400 mb-1">
+            <span>API Token (<code>C1Token</code>) *</span>
+            <span id="badge-xcitium-saved" class="hidden text-emerald-400">✓ Saved</span>
+          </label>
+          <input id="cfg-xcitium-token" type="password" placeholder="Paste token (leave blank to keep existing)" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Region API Host</label>
+          <select id="cfg-xcitium-host" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+            <option value="cmdm" selected>EU Region (cmdm)</option>
+            <option value="cmdm-us">US Region (cmdm-us)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Portal URL</label>
+          <input id="cfg-xcitium-portal" value="https://one.comodo.com" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-xcitium-key')" class="px-4 py-2 bg-slate-800 rounded text-slate-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-amber-600 hover:bg-amber-500 rounded text-white font-semibold">Save Token</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: XCITIUM RUN PROCEDURE -->
+  <div id="modal-xcitium-proc" class="fixed inset-0 modal-bg hidden items-center justify-center z-50 p-4">
+    <div class="card max-w-md w-full p-6">
+      <h3 class="text-lg font-bold text-white mb-2">▶ Run Xcitium Procedure</h3>
+      <p id="xproc-target-info" class="text-xs text-amber-400 mb-3"></p>
+      <form onsubmit="submitXcitiumProcedure(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-400 mb-1">Procedure</label>
+          <select id="xproc-select" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1">Procedure Type</label>
+            <select id="xproc-type" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+              <option value="1">Script Procedure (1)</option>
+              <option value="2">Patch Procedure (2)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Device IDs (comma-separated)</label>
+            <input id="xproc-device-ids" required class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white font-mono">
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-xcitium-proc')" class="px-4 py-2 bg-slate-800 rounded text-slate-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded text-white font-semibold">Run Now</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: XCITIUM DEVICE INSPECTOR & FLEET LOGS -->
+  <div id="modal-xcitium-inspector" class="fixed inset-0 modal-bg hidden items-center justify-center z-50 p-4">
+    <div class="card max-w-3xl w-full p-5 max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-800">
+        <h3 id="xinsp-title" class="text-base font-bold text-white truncate">Device Details</h3>
+        <button onclick="closeModal('modal-xcitium-inspector')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div id="xinsp-tabs" class="flex flex-wrap gap-1.5 py-2.5 border-b border-slate-800"></div>
+      <div id="xinsp-body" class="flex-1 overflow-y-auto pt-3"></div>
+    </div>
+  </div>
+
+  <!-- SLIDE-OUT POPUP DRAWER: SHARED BUSINESS WHATSAPP HUB -->
+  <div id="whatsapp-drawer" class="fixed inset-y-0 right-0 w-full max-w-4xl bg-[#11151d] border-l border-slate-800 shadow-2xl z-50 flex flex-col hidden">
+    <!-- Top Drawer Bar -->
+    <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-[#151921]">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <h3 class="text-base font-bold text-white">💬 Business WhatsApp Shared Inbox</h3>
+        <span id="wa-mode-badge" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">Loading...</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="wa-sound-btn" onclick="toggleWhatsAppSound()" class="px-2 py-1 text-xs rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60">🔔 Sound On</button>
+        <button onclick="requestWhatsAppDesktopNotify()" class="px-2 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">🖥 Desktop Alerts</button>
+        <button onclick="openWhatsAppConfigModal()" class="px-2.5 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">⚙ Setup</button>
+        <button onclick="toggleWhatsAppDrawer()" class="ml-1 px-2.5 py-1 text-sm text-slate-400 hover:text-white">✕</button>
+      </div>
+    </div>
+
+    <!-- Main Two-Pane WhatsApp Workspace -->
+    <div class="flex-1 flex min-h-0 overflow-hidden">
+      <!-- Left Chat List -->
+      <div class="w-64 sm:w-72 shrink-0 border-r border-slate-800 flex flex-col bg-[#0e1219]">
+        <div class="p-2.5 border-b border-slate-800 space-y-2">
+          <div class="flex gap-1.5">
+            <input id="wa-search" oninput="renderWhatsAppChatList()" placeholder="Search chats..." class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white">
+            <button onclick="toggleWhatsAppNewChatBar()" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded shrink-0">+ New</button>
+          </div>
+          <div class="flex gap-1 text-[11px]">
+            <button onclick="setWhatsAppChatFilter('all')" class="flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">All Chats</button>
+            <button onclick="setWhatsAppChatFilter('unread')" class="flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 text-emerald-300">Unread</button>
+          </div>
+          <!-- Inline New Chat Form -->
+          <form id="wa-new-chat-bar" onsubmit="startWhatsAppNewChat(event)" class="hidden bg-slate-900 border border-slate-700 rounded p-2 space-y-1.5 text-xs">
+            <input id="wa-new-phone" required placeholder="Phone (e.g. 07700900123)" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white">
+            <input id="wa-new-name" placeholder="Contact / Company Name" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white">
+            <button type="submit" class="w-full py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded">Open Chat</button>
+          </form>
+        </div>
+        <div id="wa-chat-list" class="flex-1 overflow-y-auto"></div>
+      </div>
+
+      <!-- Right Conversation Thread -->
+      <div class="flex-1 flex flex-col min-w-0 bg-[#0b0e14]">
+        <div class="px-4 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-[#131720]">
+          <div class="min-w-0">
+            <div id="wa-active-name" class="font-bold text-white text-sm truncate">Select a chat</div>
+            <div class="flex items-center gap-2 text-[11px] text-slate-400">
+              <span id="wa-active-phone" class="font-mono">-</span>
+              <span id="wa-window-badge" class="hidden"></span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs">
+            <button onclick="toggleWhatsAppNotesPanel()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">📝 Contact</button>
+            <button onclick="createWhmcsTicketFromWhatsApp()" class="px-2 py-1 rounded bg-blue-600/20 text-blue-300 border border-blue-500/40 hover:bg-blue-600 hover:text-white">🎫 Ticket</button>
+          </div>
+        </div>
+
+        <!-- Collapsible Contact Name & Notes Bar -->
+        <div id="wa-notes-panel" class="hidden px-4 py-2.5 bg-slate-900 border-b border-slate-800 text-xs space-y-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="wa-chat-name-input" placeholder="Display Name / Client Company" class="bg-slate-950 border border-slate-700 rounded px-2.5 py-1 text-white">
+            <input id="wa-chat-notes-input" placeholder="Internal staff notes..." class="bg-slate-950 border border-slate-700 rounded px-2.5 py-1 text-white">
+          </div>
+          <button onclick="saveWhatsAppChatMeta()" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded">Save Contact Info</button>
+        </div>
+
+        <!-- Messages Scroll Area -->
+        <div id="wa-thread-body" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
+
+        <!-- Message Composer -->
+        <form onsubmit="sendWhatsAppMessage(event)" class="p-3 border-t border-slate-800 bg-[#151921] flex items-center gap-2">
+          <input type="file" id="wa-file-input" onchange="handleWhatsAppFileUpload(event)" class="hidden">
+          <button type="button" onclick="document.getElementById('wa-file-input').click()" title="Attach Image, PDF or Document" class="px-2.5 py-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs">📎</button>
+          <button type="button" onclick="openWhatsAppTemplateModal()" title="Send Approved Template" class="px-2.5 py-2 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-semibold">📋 Template</button>
+          <textarea id="wa-msg-input" rows="1" onkeydown="handleWhatsAppKeydown(event)" placeholder="Type a WhatsApp reply (Enter to send)..." class="flex-1 bg-slate-900 border border-slate-700 rounded px-3 py-2 text-xs text-white resize-none"></textarea>
+          <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded">Send ➤</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BUSINESS WHATSAPP SETUP -->
+  <div id="modal-whatsapp-config" class="fixed inset-0 modal-bg hidden items-center justify-center z-50 p-4">
+    <div class="card max-w-lg w-full p-6 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold text-white">💬 Business WhatsApp Configuration</h3>
+        <button onclick="closeModal('modal-whatsapp-config')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <form onsubmit="submitWhatsAppConfig(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-400 mb-1">Connection Mode</label>
+          <select id="wacfg-mode" onchange="toggleWhatsAppModeFields()" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+            <option value="cloud">Meta Official WhatsApp Cloud API (Recommended)</option>
+            <option value="bridge">Self-Hosted WhatsApp Web QR Bridge (WAHA Container)</option>
+          </select>
+        </div>
+
+        <!-- Cloud API Settings -->
+        <div id="wacfg-cloud-box" class="bg-slate-900/80 border border-slate-800 rounded p-3 space-y-2.5">
+          <div class="text-[11px] text-slate-400">
+            In <strong>Meta Developers → WhatsApp → Configuration</strong>, set Webhook URL & Verify Token:<br>
+            <code id="wacfg-webhook-url" class="text-emerald-400 select-all"></code>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Webhook Verify Token</label>
+            <input id="wacfg-verify-token" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-emerald-300 font-mono">
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-slate-400 mb-1">Phone Number ID *</label>
+              <input id="wacfg-phone-id" placeholder="e.g. 109876543210987" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white">
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">WhatsApp Business Account ID</label>
+              <input id="wacfg-waba-id" placeholder="Optional (for Templates)" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white">
+            </div>
+          </div>
+          <div>
+            <label class="flex items-center justify-between text-slate-400 mb-1">
+              <span>Permanent System User Access Token *</span>
+              <span id="badge-wa-token" class="hidden text-emerald-400">✓ Saved</span>
+            </label>
+            <input id="wacfg-access-token" type="password" placeholder="Paste EAAB... token (leave blank to keep existing)" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white">
+          </div>
+          <div>
+            <label class="flex items-center justify-between text-slate-400 mb-1">
+              <span>Meta App Secret (Optional HMAC Webhook Verification)</span>
+              <span id="badge-wa-secret" class="hidden text-emerald-400">✓ Saved</span>
+            </label>
+            <input id="wacfg-app-secret" type="password" placeholder="Leave blank to keep existing" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white">
+          </div>
+        </div>
+
+        <!-- QR Bridge Settings -->
+        <div id="wacfg-bridge-box" class="hidden bg-slate-900/80 border border-slate-800 rounded p-3 space-y-2.5">
+          <div class="text-[11px] text-slate-400">
+            Configure your WAHA container webhook to:<br>
+            <code id="wacfg-bridge-hook" class="text-emerald-400 select-all"></code>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-slate-400 mb-1">Bridge URL</label>
+              <input id="wacfg-bridge-url" value="http://waha:3000" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white">
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Session Name</label>
+              <input id="wacfg-bridge-session" value="default" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white">
+            </div>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Bridge API Key (if set)</label>
+            <input id="wacfg-bridge-key" type="password" placeholder="Leave blank to keep existing" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white">
+          </div>
+          <div class="pt-1 text-center space-y-2">
+            <button type="button" onclick="loadWhatsAppBridgeQr()" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white font-semibold rounded">📷 Load Pairing QR Code</button>
+            <div id="wacfg-qr-box" class="text-xs"></div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-whatsapp-config')" class="px-4 py-2 bg-slate-800 rounded text-slate-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded text-white font-semibold">Save Configuration</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SEND WHATSAPP TEMPLATE -->
+  <div id="modal-wa-template" class="fixed inset-0 modal-bg hidden items-center justify-center z-50 p-4">
+    <div class="card max-w-md w-full p-6">
+      <h3 class="text-base font-bold text-white mb-2">📋 Send Approved WhatsApp Template</h3>
+      <p class="text-xs text-slate-400 mb-3">Required by Meta when initiating a chat or replying more than 24 hours after the client's last message.</p>
+      <form onsubmit="submitWhatsAppTemplate(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-400 mb-1">Approved Template</label>
+          <select id="watpl-select" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white"></select>
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Template Variables (comma-separated, optional)</label>
+          <input id="watpl-params" placeholder="e.g. Alex, Ticket #4821" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-wa-template')" class="px-4 py-2 bg-slate-800 rounded text-slate-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded text-white font-semibold">Send Template</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+    <!-- MODAL: STANDALONE CHANGE OWN PASSWORD (ALL ROLES) -->
+  <div id="modal-change-password" class="fixed inset-0 modal-bg hidden items-center justify-center z-50 p-4">
+    <div class="card max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-white">🔑 Change Your Password</h3>
+        <button type="button" onclick="closeModal('modal-change-password')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <form id="form-change-password" onsubmit="submitStandalonePassword(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-slate-400 text-xs mb-1">New Password (min 10 characters) *</label>
+          <input id="cp-new-pass" type="password" required minlength="10" autocomplete="new-password" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+        </div>
+        <div>
+          <label class="block text-slate-400 text-xs mb-1">Confirm New Password *</label>
+          <input id="cp-confirm-pass" type="password" required minlength="10" autocomplete="new-password" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white">
+        </div>
+        <div id="cp-error" class="text-xs text-rose-400 hidden"></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-change-password')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded text-slate-300 text-xs">Cancel</button>
+          <button type="submit" id="btn-cp-save" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded">Update Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 right-5 hidden px-4 py-3 rounded shadow-lg text-sm font-medium z-50"></div>
+
+  <script src="/static/js/core.js?v=8"></script>
+  <script src="/static/js/servers.js?v=2"></script>
+  <script src="/static/js/wordpress.js?v=2"></script>
+  <script src="/static/js/whmcs.js?v=4"></script>
+  <script src="/static/js/rustdesk.js?v=2"></script>
+  <script src="/static/js/unifi.js?v=6"></script>
+  <script src="/static/js/gemini.js?v=2"></script>
+  <script src="/static/js/email.js?v=2"></script>
+  <script src="/static/js/xcitium.js?v=8"></script>
+  <script src="/static/js/service_status.js?v=2"></script>
+  <script src="/static/js/whatsapp.js?v=9"></script>
+  <script src="/static/js/livechat.js?v=6"></script>
+  <script>
+    loadDashboard();
+    setInterval(() => {
+      const mainApp = document.getElementById('main-app');
+      if (mainApp && !mainApp.classList.contains('hidden')) loadDashboard();
+    }, 60000);
+    setInterval(() => pollWhatsAppSync(false), 5000);
+  </script>
+  <script src="/static/js/mobile-ux.js?v=1"></script>
+  <script src="/static/js/whatsapp-autoreply.js?v=1"></script>
+  <script src="/static/js/backups.js?v=2"></script>
+  <script src="/static/js/branding.js?v=1"></script>
+=======
+  <div id="toast" class="fixed bottom-5 right-5 hidden px-4 py-3 rounded shadow-lg text-sm font-medium z-50"></div>
+
+  <script src="/static/js/core.js"></script>
+  <script src="/static/js/servers.js"></script>
+  <script src="/static/js/wordpress.js"></script>
+  <script src="/static/js/whmcs.js"></script>
+  <script src="/static/js/rustdesk.js"></script>
+  <script src="/static/js/unifi.js?v=3"></script>
+  <script src="/static/js/gemini.js"></script>
+  <script src="/static/js/email.js?v=1"></script>
+  <script>
+    loadDashboard();
+    setInterval(loadDashboard, 60000);
+  </script>
+>>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
+</body>
+</html>

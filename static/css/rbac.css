@@ -1,0 +1,48 @@
+/* Hide API Keys, Integration Configs, Agent Token Scripts & User Management for Mid and Staff */
+body.role-mid button[onclick*="modal-settings"],
+body.role-staff button[onclick*="modal-settings"],
+body.role-mid button[onclick*="openUsersModal"],
+body.role-staff button[onclick*="openUsersModal"],
+body.role-mid button[onclick*="openEmailModal"],
+body.role-staff button[onclick*="openEmailModal"],
+body.role-mid button[onclick*="openOmadaConfigModal"],
+body.role-staff button[onclick*="openOmadaConfigModal"],
+body.role-mid button[onclick*="modal-unifi-key"],
+body.role-staff button[onclick*="modal-unifi-key"],
+body.role-mid button[onclick*="openXcitiumConfigModal"],
+body.role-staff button[onclick*="openXcitiumConfigModal"],
+body.role-mid button[onclick*="openWhatsAppConfigModal"],
+body.role-staff button[onclick*="openWhatsAppConfigModal"],
+body.role-mid #wtab-setup,
+body.role-staff #wtab-setup,
+body.role-mid button[onclick*="AgentScript"],
+body.role-staff button[onclick*="AgentScript"],
+body.role-mid button[onclick*="agentScript"],
+body.role-staff button[onclick*="agentScript"] {
+  display: none !important;
+}
+
+/* Additional UI hides for Staff: no deleting infrastructure/tickets/logs or editing auto-reply rules */
+/* (WhatsApp #wa-delete-chat-btn and Live Chat deleteLiveChatSession remain visible) */
+body.role-staff button[onclick*="deleteServer"],
+body.role-staff button[onclick*="deleteSite"],
+body.role-staff button[onclick*="deleteWhmcsLog"],
+body.role-staff button[onclick*="deleteWhmcsTicket"],
+body.role-staff button[onclick*="openLiveChatSettingsModal"],
+body.role-staff #wa-autoreply-btn {
+  display: none !important;
+}
+
+/* Hide Backup Manager for Staff (Full & Mid only) */
+body.role-staff #nav-btn-backups,
+body.role-staff button[onclick*="openBackupsModal"] {
+  display: none !important;
+}
+
+/* Hide Whitelabel & Branding for Mid and Staff (Full only) */
+body.role-mid #hdr-btn-branding,
+body.role-staff #hdr-btn-branding,
+body.role-mid button[onclick*="openBrandingModal"],
+body.role-staff button[onclick*="openBrandingModal"] {
+  display: none !important;
+}

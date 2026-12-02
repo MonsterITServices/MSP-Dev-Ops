@@ -1,0 +1,55 @@
+services:
+  monster-ops:
+    build: .
+    container_name: monster-ops
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8050:8050"
+    volumes:
+      - ./data:/app/data
+      - /var/lib/rustdesk-server/db.sqlite3:/app/rustdesk.sqlite3:ro
+      - /var/lib/rustdesk-server/db.sqlite3-wal:/app/rustdesk.sqlite3-wal:ro
+      - /var/lib/rustdesk-server/db.sqlite3-shm:/app/rustdesk.sqlite3-shm:ro
+    environment:
+      - TZ=Europe/London
+    read_only: true
+    tmpfs:
+      - /tmp:size=64M,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+<<<<<<< HEAD
+
+  waha:
+    image: devlikeapro/waha:latest
+    container_name: waha
+    restart: unless-stopped
+    environment:
+      - WHATSAPP_DEFAULT_ENGINE=GOWS
+      - WAHA_NOWEB_WA_VERSION=auto-web
+      - WHATSAPP_START_SESSION=default
+      - WHATSAPP_RESTART_ALL_SESSIONS=True
+      - WHATSAPP_HOOK_URL=http://monster-ops:8050/api/whatsapp/webhook/bridge
+      - WHATSAPP_HOOK_EVENTS=message.any,message.ack
+      - WAHA_API_KEY=${WAHA_API_KEY:?Set WAHA_API_KEY in .env}
+      - WHATSAPP_SWAGGER_ENABLED=false
+    volumes:
+      - ./waha_sessions:/app/.sessions
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+=======
+>>>>>>> 1bbe10410d022c6716bfe06d5e7979f7844a718a
