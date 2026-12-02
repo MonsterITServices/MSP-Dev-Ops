@@ -24,6 +24,20 @@ function renderSites() {
       </label>
     `).join('');
 
+    const themesHtml = (site.pending_themes || []).map(t => {
+      const slug = typeof t === 'string' ? t : (t.slug || t.stylesheet || t.theme || t.name || '');
+      const label = (typeof t === 'object' && t) ? (t.name || slug) : slug;
+      const newVer = (typeof t === 'object' && t) ? (t.new_version || t.version || '') : '';
+      if (!slug) return '';
+      return `
+        <label class="flex items-center gap-2 text-xs text-slate-300 py-0.5">
+          <input type="checkbox" class="wp-theme-cb-${Number(site.id)} rounded" value="${escapeHtml(slug)}" checked>
+          <span class="truncate">${escapeHtml(label)}</span>
+          ${newVer ? `<span class="text-amber-400 ml-auto">→ ${escapeHtml(newVer)}</span>` : ''}
+        </label>
+      `;
+    }).join('');
+
     return `
       <div class="card p-4 flex flex-col justify-between">
         <div>
@@ -63,11 +77,18 @@ function renderSites() {
           </div>
 
           ${pluginsHtml ? `
-            <div class="bg-slate-900/90 border border-slate-800 rounded p-2.5 mb-3 max-h-36 overflow-y-auto">
+            <div class="bg-slate-900/90 border border-slate-800 rounded p-2.5 mb-2.5 max-h-36 overflow-y-auto">
               <div class="text-[11px] font-semibold text-slate-400 mb-1">Pending Plugin Updates:</div>
               ${pluginsHtml}
             </div>
-          ` : '<div class="text-xs text-emerald-400/90 mb-3">✓ All plugins up to date</div>'}
+          ` : '<div class="text-xs text-emerald-400/90 mb-2">✓ All plugins up to date</div>'}
+
+          ${themesHtml ? `
+            <div class="bg-slate-900/90 border border-amber-900/50 rounded p-2.5 mb-3 max-h-32 overflow-y-auto">
+              <div class="text-[11px] font-semibold text-amber-300 mb-1">Pending Theme Updates:</div>
+              ${themesHtml}
+            </div>
+          ` : (site.theme_updates > 0 ? `<div class="text-xs text-amber-300 mb-3">⚠ ${site.theme_updates} theme update(s) available</div>` : '')}
         </div>
 
         <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800">
@@ -76,8 +97,13 @@ function renderSites() {
               Update Selected & Log
             </button>
           ` : ''}
+          ${site.theme_updates > 0 ? `
+            <button onclick="runWpUpdate(${Number(site.id)}, 'theme')" id="btn-up-theme-${Number(site.id)}" class="px-3 py-1.5 text-xs font-semibold bg-purple-600 hover:bg-purple-500 text-white rounded">
+              Update Themes & Log
+            </button>
+          ` : ''}
           ${site.core_updates > 0 ? `
-            <button onclick="runWpUpdate(${Number(site.id)}, 'core')" class="px-2.5 py-1.5 text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white rounded">
+            <button onclick="runWpUpdate(${Number(site.id)}, 'core')" id="btn-up-core-${Number(site.id)}" class="px-2.5 py-1.5 text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white rounded">
               Update Core
             </button>
           ` : ''}
@@ -110,10 +136,19 @@ async function runWpUpdate(siteId, type) {
   if (type === 'plugin') {
     document.querySelectorAll(`.wp-plug-cb-${siteId}:checked`).forEach(cb => slugs.push(cb.value));
     if (slugs.length === 0) return showToast('Select at least one plugin.', true);
+  } else if (type === 'theme') {
+    const themeBoxes = document.querySelectorAll(`.wp-theme-cb-${siteId}`);
+    if (themeBoxes.length > 0) {
+      themeBoxes.forEach(cb => { if (cb.checked) slugs.push(cb.value); });
+      if (slugs.length === 0) return showToast('Select at least one theme.', true);
+    }
   }
-  if (!confirm(`Run ${type} update (${slugs.length || 'Core'}) and log changelog to WHMCS?`)) return;
 
-  const btn = document.getElementById(`btn-up-${siteId}`);
+  const targetLabel = type === 'core' ? 'Core' : (slugs.length ? `${slugs.length} ${type}(s)` : `all pending ${type}s`);
+  if (!confirm(`Run ${type} update (${targetLabel}) and log changelog to WHMCS?`)) return;
+
+  const btnId = type === 'plugin' ? `btn-up-${siteId}` : `btn-up-${type}-${siteId}`;
+  const btn = document.getElementById(btnId);
   if (btn) { btn.disabled = true; btn.textContent = 'Updating & Logging...'; }
 
   const res = await apiFetch('/api/wp-update', {

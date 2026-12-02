@@ -1447,10 +1447,10 @@ async def execute_wp_update(req: WPUpdateRequest, sess: Dict = Depends(require_s
         for slug in items_to_log:
             changelog_text = f"Updated {req.update_type}: {slug}"
             version_str = ""
-            if req.update_type == "plugin":
+            if req.update_type in ("plugin", "theme"):
                 try:
                     cl_url = f"{base_url}/wp-json/grafana-bridge/v1/changelog"
-                    r_cl = await client.get(cl_url, params={"mgb_token": token, "slug": slug, "type": "plugin"}, timeout=15.0)
+                    r_cl = await client.get(cl_url, params={"mgb_token": token, "slug": slug, "type": req.update_type}, timeout=15.0)
                     if r_cl.status_code == 200:
                         cl_data = r_cl.json()
                         version_str = cl_data.get("version", "")
