@@ -162,6 +162,7 @@
           <span>User: <strong id="current-user" class="text-slate-200">-</strong></span>
           <button onclick="logout()" class="text-rose-400 hover:underline">Sign Out</button>
         </div>
+        <div id="work-hours-badge" class="hidden"></div>
         <button type="button" onclick="openChangePasswordModal(); closeMobileSidebar();" class="w-full px-2.5 py-1.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 text-[11px] font-medium text-left">🔑 Change Password</button>
         <div class="text-[10px] text-slate-500 truncate">Synced: <span id="last-poll">Loading...</span></div>
       </div>
@@ -623,7 +624,7 @@
 
   <!-- MODAL: USERS & 2FA SECURITY MANAGEMENT -->
   <div id="modal-users" class="fixed inset-0 modal-bg hidden items-center justify-center z-50 p-4">
-    <div class="card max-w-3xl w-full p-6 max-h-[92vh] overflow-y-auto">
+    <div class="card max-w-4xl w-full p-6 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-lg font-bold text-white">Portal Users, Passwords & TOTP 2FA</h3>
         <button onclick="closeModal('modal-users')" class="text-slate-400 hover:text-white">✕</button>
@@ -636,12 +637,65 @@
               <th class="p-2.5">Display Name / Login</th>
               <th class="p-2.5">Permission Level</th>
               <th class="p-2.5">2FA Status</th>
-              <th class="p-2.5">Created</th>
+              <th class="p-2.5">Working Hours</th>
               <th class="p-2.5 text-right">Actions</th>
             </tr>
           </thead>
           <tbody id="users-tbody" class="divide-y divide-slate-800"></tbody>
         </table>
+      </div>
+
+      <div id="admin-work-hours-box" class="hidden bg-sky-950/30 border border-sky-700/70 rounded p-4 mb-6 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="font-bold text-sky-300">🕒 Working Hours &amp; Quiet Alerts for <span id="wh-user-label" class="text-white"></span></div>
+          <button type="button" onclick="closeAdminWorkHours()" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <form onsubmit="submitAdminWorkHours(event)" class="space-y-3">
+          <input type="hidden" id="wh-user-id" value="">
+          <input type="hidden" id="wh-user-username" value="">
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950/60 border border-slate-800 rounded p-2.5">
+            <label class="flex items-center gap-2 text-slate-200 font-semibold cursor-pointer">
+              <input type="checkbox" id="wh-enabled" onchange="toggleWorkHoursDaysVisual()" class="rounded">
+              Mute notifications outside these working hours
+            </label>
+            <div class="flex items-center gap-2">
+              <span class="text-slate-400">Timezone:</span>
+              <select id="wh-timezone" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white text-xs">
+                <option value="Europe/London">Europe/London (UK)</option>
+                <option value="Europe/Dublin">Europe/Dublin (IE)</option>
+                <option value="UTC">UTC</option>
+                <option value="Europe/Paris">Europe/Paris (CET)</option>
+                <option value="America/New_York">America/New_York (ET)</option>
+                <option value="America/Chicago">America/Chicago (CT)</option>
+                <option value="America/Los_Angeles">America/Los_Angeles (PT)</option>
+                <option value="Australia/Sydney">Australia/Sydney (AEST)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-slate-400 mr-1">Presets:</span>
+            <button type="button" onclick="applyWorkHoursPreset('weekday95')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Mon–Fri 09:00–17:30</button>
+            <button type="button" onclick="applyWorkHoursPreset('weekday85')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Mon–Fri 08:30–17:00</button>
+            <button type="button" onclick="applyWorkHoursPreset('everyday')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Daily 09:00–17:30</button>
+            <button type="button" onclick="applyWorkHoursPreset('always')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700">24/7 (No Mute)</button>
+          </div>
+
+          <div id="wh-days-grid" class="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <div class="flex flex-wrap items-center gap-2 bg-slate-950/80 border border-slate-800 rounded px-2.5 py-1.5"><label class="flex items-center gap-2 w-28 text-slate-200 font-medium cursor-pointer"><input type="checkbox" id="wh-day-mon-en" class="rounded"> Monday</label><input type="time" id="wh-day-mon-start" value="09:00" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white text-xs"><span class="text-slate-500">to</span><input type="time" id="wh-day-mon-end" value="17:30" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white text-xs"></div>
+            <div class="flex flex-wrap items-center gap-2 bg-slate-950/80 border border-slate-800 rounded px-2.5 py-1.5"><label class="flex items-center gap-2 w-28 text-slate-200 font-medium cursor-pointer"><input type="checkbox" id="wh-day-tue-en" class="rounded"> Tuesday</label><input type="time" id="wh-day-tue-start" value="09:00" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white text-xs"><span class="text-slate-500">to</span><input type="time" id="wh-day-tue-end" value="17:30" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white text-xs"></div>
+            <div class="flex flex-wrap items-center gap-2 bg-slate-950/80 border border-slate-800 rounded px-2.5 py-1.5"><label class="flex items-center gap-2 w-28 text-slate-200 font-medium cursor-pointer"><input type="checkbox" id="wh-day-wed-en" class="rounded"> Wednesday</label><input type="time" id="wh-day-wed-start" value="09:00" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white text-xs"><span class="text-slate-500">to</span><input type="time" id="wh-day-wed-end" value="17:30" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white text-xs"></div>
+            <div class="flex flex-wrap items-center gap-2 bg-slate-950/80 border border-slate-800 rounded px-2.5 py-1.5"><label class="flex items-center gap-2 w-28 text-slate-200 font-medium cursor-pointer"><input type="checkbox" id="wh-day-thu-en" class="rounded"> Thursday</label><input type="time" id="wh-day-thu-start" value="09:00" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white text-xs"><span class="text-slate-500">to</span><input type="time" id="wh-day-thu-end" value="17:30" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white text-xs"></div>
+            <div class="flex flex-wrap items-center gap-2 bg-slate-950/80 border border-slate-800 rounded px-2.5 py-1.5"><label class="flex items-center gap-2 w-28 text-slate-200 font-medium cursor-pointer"><input type="checkbox" id="wh-day-fri-en" class="rounded"> Friday</label><input type="time" id="wh-day-fri-start" value="09:00" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white text-xs"><span class="text-slate-500">to</span><input type="time" id="wh-day-fri-end" value="17:30" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white text-xs"></div>
+            <div class="flex flex-wrap items-center gap-2 bg-slate-950/80 border border-slate-800 rounded px-2.5 py-1.5"><label class="flex items-center gap-2 w-28 text-slate-200 font-medium cursor-pointer"><input type="checkbox" id="wh-day-sat-en" class="rounded"> Saturday</label><input type="time" id="wh-day-sat-start" value="09:00" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white text-xs"><span class="text-slate-500">to</span><input type="time" id="wh-day-sat-end" value="17:30" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white text-xs"></div>
+            <div class="flex flex-wrap items-center gap-2 bg-slate-950/80 border border-slate-800 rounded px-2.5 py-1.5"><label class="flex items-center gap-2 w-28 text-slate-200 font-medium cursor-pointer"><input type="checkbox" id="wh-day-sun-en" class="rounded"> Sunday</label><input type="time" id="wh-day-sun-start" value="09:00" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white text-xs"><span class="text-slate-500">to</span><input type="time" id="wh-day-sun-end" value="17:30" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white text-xs"></div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-1">
+            <button type="button" onclick="closeAdminWorkHours()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded">Cancel</button>
+            <button type="submit" class="px-4 py-1.5 bg-sky-600 hover:bg-sky-500 text-white font-semibold rounded">Save Working Hours</button>
+          </div>
+        </form>
       </div>
 
       <div id="admin-reset-pass-box" class="hidden bg-amber-950/40 border border-amber-700 rounded p-4 mb-6 text-xs">
@@ -1255,7 +1309,8 @@
 
   <div id="toast" class="fixed bottom-5 right-5 hidden px-4 py-3 rounded shadow-lg text-sm font-medium z-50"></div>
 
-  <script src="/static/js/core.js?v=9"></script>
+  <script src="/static/js/core.js?v=10"></script>
+  <script src="/static/js/working-hours.js?v=1"></script>
   <script src="/static/js/servers.js?v=2"></script>
   <script src="/static/js/wordpress.js?v=3"></script>
   <script src="/static/js/whmcs.js?v=4"></script>

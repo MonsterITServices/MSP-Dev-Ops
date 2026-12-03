@@ -8,9 +8,12 @@ let WHMCS_LOGS = [];
 let SERVERS_CACHE = [];
 let SITES_CACHE = [];
 let PACKAGES_20I = [];
+let USERS_CACHE = [];
 
 const SECTION_KEYS = ['whmcs', 'servers', 'rustdesk', 'unifi', 'xcitium', 'sites', '20i', 'logs', 'svcstatus'];
 const COLLAPSED_STORAGE_KEY = 'monster_ops_collapsed_v2';
+const WH_DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+const WH_DAY_LABELS = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
 
 function applyRoleUi(role) {
   const clean = (role === 'full' || role === 'mid') ? role : 'staff';
@@ -30,6 +33,35 @@ function renderCurrentUserBadge() {
   if (!el) return;
   el.innerHTML = `${escapeHtml(CURRENT_DISPLAY_NAME || CURRENT_USER)}${formatRoleBadge(CURRENT_ROLE)}`;
   el.title = `Login username: ${CURRENT_USER}`;
+}
+
+function formatWorkHoursCell(wh, status) {
+  if (!wh || !wh.enabled) {
+    return '<div class="text-slate-400">24/7 (Always On)</div>';
+  }
+  const days = wh.days || {};
+  const enabledDays = WH_DAY_KEYS.filter(k => days[k] && days[k].enabled);
+  let summary = 'No active days';
+  if (enabledDays.length > 0) {
+    const first = days[enabledDays[0]];
+    const sameHours = enabledDays.every(k => days[k].start === first.start && days[k].end === first.end);
+    const isMonFri = enabledDays.length === 5 && enabledDays.join(',') === 'mon,tue,wed,thu,fri';
+    const isEveryDay = enabledDays.length === 7;
+    if (isMonFri && sameHours) {
+      summary = `Mon–Fri ${first.start}–${first.end}`;
+    } else if (isEveryDay && sameHours) {
+      summary = `Daily ${first.start}–${first.end}`;
+    } else if (sameHours) {
+      summary = `${enabledDays.map(k => WH_DAY_LABELS[k]).join(', ')} ${first.start}–${first.end}`;
+    } else {
+      summary = `${enabledDays.map(k => WH_DAY_LABELS[k]).join(', ')} (Custom)`;
+    }
+  }
+  const muted = Boolean(status && status.muted);
+  const stateBadge = muted
+    ? '<span class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700/60 text-[9px]">🌙 Muted Now</span>'
+    : '<span class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60 text-[9px]">🟢 On Shift</span>';
+  return `<div class="text-slate-200 text-[11px] leading-tight">${escapeHtml(summary)}</div><div>${stateBadge}</div>`;
 }
 
 function getCollapsedState() {
@@ -191,6 +223,9 @@ async function submitLogin(e) {
   }
   CSRF_TOKEN = data.csrf_token;
   applyRoleUi(data.role || 'staff');
+  if (typeof window.applyWorkHoursStatus === 'function' && data.work_hours_status) {
+    window.applyWorkHoursStatus(data.work_hours_status);
+  }
   document.getElementById('login-screen').classList.add('hidden');
   document.getElementById('main-app').classList.remove('hidden');
   await loadDashboard();
@@ -214,6 +249,9 @@ async function loadDashboard() {
   CURRENT_USER = data.current_user || '';
   CURRENT_DISPLAY_NAME = data.current_display_name || CURRENT_USER;
   applyRoleUi(data.current_role || 'staff');
+  if (typeof window.applyWorkHoursStatus === 'function' && data.work_hours_status) {
+    window.applyWorkHoursStatus(data.work_hours_status);
+  }
 
   document.getElementById('login-screen').classList.add('hidden');
   document.getElementById('main-app').classList.remove('hidden');
@@ -283,6 +321,7 @@ async function openUsersModal() {
   if (CURRENT_ROLE !== 'full') return showToast('Full access required to manage users.', true);
   document.getElementById('totp-setup-box').classList.add('hidden');
   document.getElementById('admin-reset-pass-box')?.classList.add('hidden');
+  document.getElementById('admin-work-hours-box')?.classList.add('hidden');
   await loadUsersList();
   openModal('modal-users');
 }
@@ -291,6 +330,7 @@ async function loadUsersList() {
   const res = await apiFetch('/api/users');
   if (!res.ok) return showToast('Failed to load users.', true);
   const users = await res.json();
+  USERS_CACHE = users;
   document.getElementById('users-tbody').innerHTML = users.map(u => {
     const isSelf = u.username === CURRENT_USER;
     const role = u.role || 'staff';
@@ -300,16 +340,16 @@ async function loadUsersList() {
       <tr>
         <td class="p-2.5">
           <div class="flex items-center gap-1.5">
-            <input id="user-disp-${Number(u.id)}" value="${escapeHtml(dispVal)}" placeholder="${escapeHtml(u.username)}" maxlength="80" onkeydown="if(event.key==='Enter'){event.preventDefault();updateUserDisplayName(${Number(u.id)}, decodeURIComponent('${safeJsArg(u.username)}'));}" class="w-36 sm:w-44 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] text-white">
+            <input id="user-disp-${Number(u.id)}" value="${escapeHtml(dispVal)}" placeholder="${escapeHtml(u.username)}" maxlength="80" onkeydown="if(event.key==='Enter'){event.preventDefault();updateUserDisplayName(${Number(u.id)}, decodeURIComponent('${safeJsArg(u.username)}'));}" class="w-32 sm:w-40 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] text-white">
             <button type="button" onclick="updateUserDisplayName(${Number(u.id)}, decodeURIComponent('${safeJsArg(u.username)}'))" class="px-2 py-1 bg-blue-700 hover:bg-blue-600 text-white rounded text-[10px] font-semibold">Save</button>
           </div>
           <div class="text-[10px] text-slate-500 mt-0.5 font-mono">Login: ${escapeHtml(u.username)}</div>
         </td>
         <td class="p-2.5">
           <select onchange="updateUserRole(${Number(u.id)}, this.value)" ${isSelf ? 'disabled title="Cannot change your own role"' : ''} class="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] text-white ${isSelf ? 'opacity-60 cursor-not-allowed' : ''}">
-            <option value="full" ${role === 'full' ? 'selected' : ''}>Full (Everything)</option>
-            <option value="mid" ${role === 'mid' ? 'selected' : ''}>Mid (No API Keys)</option>
-            <option value="staff" ${role === 'staff' ? 'selected' : ''}>Staff (No Delete / Keys)</option>
+            <option value="full" ${role === 'full' ? 'selected' : ''}>Full</option>
+            <option value="mid" ${role === 'mid' ? 'selected' : ''}>Mid</option>
+            <option value="staff" ${role === 'staff' ? 'selected' : ''}>Staff</option>
           </select>
         </td>
         <td class="p-2.5">
@@ -317,8 +357,11 @@ async function loadUsersList() {
             ${u.totp_enabled ? '2FA Active' : 'Password Only'}
           </span>
         </td>
-        <td class="p-2.5 text-slate-400 whitespace-nowrap">${escapeHtml(u.created_at)}</td>
+        <td class="p-2.5">
+          ${formatWorkHoursCell(u.work_hours, u.work_hours_status)}
+        </td>
         <td class="p-2.5 text-right space-x-1 whitespace-nowrap">
+          <button type="button" onclick="openAdminWorkHours(${Number(u.id)})" class="px-2 py-1 bg-sky-900/70 hover:bg-sky-700 text-sky-200 rounded">🕒 Hours</button>
           <button type="button" onclick="openAdminResetPassword(${Number(u.id)}, decodeURIComponent('${safeJsArg(u.username)}'), decodeURIComponent('${safeJsArg(shownLabel)}'))" class="px-2 py-1 bg-amber-900/70 hover:bg-amber-700 text-amber-200 rounded">🔑 Password</button>
           <button type="button" onclick="toggle2FA(${Number(u.id)})" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded">
             ${u.totp_enabled ? 'Disable 2FA' : 'Enable 2FA'}
@@ -328,6 +371,128 @@ async function loadUsersList() {
       </tr>
     `;
   }).join('');
+}
+
+function openAdminWorkHours(uid) {
+  const user = USERS_CACHE.find(u => Number(u.id) === Number(uid));
+  const box = document.getElementById('admin-work-hours-box');
+  if (!user || !box) return;
+
+  closeAdminResetPassword();
+  const wh = user.work_hours || { enabled: false, timezone: 'Europe/London', days: {} };
+  const days = wh.days || {};
+
+  document.getElementById('wh-user-id').value = String(user.id);
+  document.getElementById('wh-user-username').value = user.username || '';
+  document.getElementById('wh-user-label').textContent = user.display_name
+    ? `${user.display_name} (${user.username})`
+    : user.username;
+  document.getElementById('wh-enabled').checked = Boolean(wh.enabled);
+
+  const tzSel = document.getElementById('wh-timezone');
+  const tzVal = wh.timezone || 'Europe/London';
+  if (!Array.from(tzSel.options).some(o => o.value === tzVal)) {
+    const opt = document.createElement('option');
+    opt.value = tzVal;
+    opt.textContent = tzVal;
+    tzSel.appendChild(opt);
+  }
+  tzSel.value = tzVal;
+
+  WH_DAY_KEYS.forEach(k => {
+    const d = days[k] || { enabled: k !== 'sat' && k !== 'sun', start: '09:00', end: '17:30' };
+    const enEl = document.getElementById(`wh-day-${k}-en`);
+    const stEl = document.getElementById(`wh-day-${k}-start`);
+    const edEl = document.getElementById(`wh-day-${k}-end`);
+    if (enEl) enEl.checked = Boolean(d.enabled);
+    if (stEl) stEl.value = d.start || '09:00';
+    if (edEl) edEl.value = d.end || '17:30';
+  });
+
+  toggleWorkHoursDaysVisual();
+  box.classList.remove('hidden');
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function closeAdminWorkHours() {
+  document.getElementById('admin-work-hours-box')?.classList.add('hidden');
+}
+
+function toggleWorkHoursDaysVisual() {
+  const enabled = Boolean(document.getElementById('wh-enabled')?.checked);
+  const grid = document.getElementById('wh-days-grid');
+  if (grid) {
+    grid.classList.toggle('opacity-50', !enabled);
+  }
+}
+
+function applyWorkHoursPreset(preset) {
+  const enMaster = document.getElementById('wh-enabled');
+  if (preset === 'always') {
+    if (enMaster) enMaster.checked = false;
+    toggleWorkHoursDaysVisual();
+    return;
+  }
+  if (enMaster) enMaster.checked = true;
+  WH_DAY_KEYS.forEach(k => {
+    const isWeekend = k === 'sat' || k === 'sun';
+    const enEl = document.getElementById(`wh-day-${k}-en`);
+    const stEl = document.getElementById(`wh-day-${k}-start`);
+    const edEl = document.getElementById(`wh-day-${k}-end`);
+    if (preset === 'weekday95') {
+      if (enEl) enEl.checked = !isWeekend;
+      if (stEl) stEl.value = '09:00';
+      if (edEl) edEl.value = '17:30';
+    } else if (preset === 'weekday85') {
+      if (enEl) enEl.checked = !isWeekend;
+      if (stEl) stEl.value = '08:30';
+      if (edEl) edEl.value = '17:00';
+    } else if (preset === 'everyday') {
+      if (enEl) enEl.checked = true;
+      if (stEl) stEl.value = '09:00';
+      if (edEl) edEl.value = '17:30';
+    }
+  });
+  toggleWorkHoursDaysVisual();
+}
+
+async function submitAdminWorkHours(e) {
+  e.preventDefault();
+  const uid = Number(document.getElementById('wh-user-id').value);
+  const uname = document.getElementById('wh-user-username').value;
+  const label = document.getElementById('wh-user-label').textContent;
+
+  const days = {};
+  WH_DAY_KEYS.forEach(k => {
+    days[k] = {
+      enabled: Boolean(document.getElementById(`wh-day-${k}-en`)?.checked),
+      start: document.getElementById(`wh-day-${k}-start`)?.value || '09:00',
+      end: document.getElementById(`wh-day-${k}-end`)?.value || '17:30'
+    };
+  });
+
+  const payload = {
+    enabled: Boolean(document.getElementById('wh-enabled')?.checked),
+    timezone: document.getElementById('wh-timezone')?.value || 'Europe/London',
+    days
+  };
+
+  const res = await apiFetch(`/api/users/${uid}/working-hours`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    return showToast(data.detail || 'Failed to save working hours.', true);
+  }
+
+  if (uname === CURRENT_USER && typeof window.applyWorkHoursStatus === 'function' && data.work_hours_status) {
+    window.applyWorkHoursStatus(data.work_hours_status);
+  }
+  closeAdminWorkHours();
+  showToast(`Working hours saved for ${label}.`);
+  await loadUsersList();
 }
 
 async function updateUserDisplayName(uid, username) {
@@ -353,6 +518,7 @@ async function updateUserDisplayName(uid, username) {
 }
 
 function openAdminResetPassword(uid, username, displayName) {
+  closeAdminWorkHours();
   const box = document.getElementById('admin-reset-pass-box');
   if (!box) return;
   document.getElementById('reset-user-id').value = String(uid);

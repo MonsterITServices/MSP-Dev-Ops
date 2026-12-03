@@ -1,6 +1,7 @@
 import os
 import re
 import ssl
+import json
 import time
 import hmac
 import socket
@@ -9,9 +10,14 @@ import hashlib
 import secrets
 import sqlite3
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from urllib.parse import urlparse
 from typing import List, Optional, Dict, Any
+
+try:
+    from zoneinfo import ZoneInfo
+except Exception:
+    ZoneInfo = None
 
 import httpx
 import pyotp
@@ -38,6 +44,9 @@ ALERT_COOLDOWN: Dict[str, float] = {}
 LOGIN_ATTEMPTS: Dict[str, Dict[str, float]] = {}
 MAX_ATTEMPTS = 5
 LOCKOUT_SECONDS = 900
+
+WEEKDAY_KEYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+HHMM_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
 
 ALLOWED_SETTINGS_KEYS = {
     "whmcs_status_url",
@@ -71,6 +80,152 @@ def normalize_role(role: Optional[str]) -> str:
     return "staff"
 
 
+def default_work_hours() -> Dict[str, Any]:
+    return {
+        "enabled": False,
+        "timezone": "Europe/London",
+        "days": {
+            "mon": {"enabled": True, "start": "09:00", "end": "17:30"},
+            "tue": {"enabled": True, "start": "09:00", "end": "17:30"},
+            "wed": {"enabled": True, "start": "09:00", "end": "17:30"},
+            "thu": {"enabled": True, "start": "09:00", "end": "17:30"},
+            "fri": {"enabled": True, "start": "09:00", "end": "17:30"},
+            "sat": {"enabled": False, "start": "09:00", "end": "13:00"},
+            "sun": {"enabled": False, "start": "09:00", "end": "13:00"},
+        },
+    }
+
+
+def normalize_work_hours(raw: Any) -> Dict[str, Any]:
+    base = default_work_hours()
+    data: Dict[str, Any] = {}
+    if isinstance(raw, str) and raw.strip():
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, dict):
+                data = parsed
+        except Exception:
+            data = {}
+    elif isinstance(raw, dict):
+        data = raw
+
+    if not data:
+        return base
+
+    tz_val = str(data.get("timezone") or "Europe/London").strip()[:64] or "Europe/London"
+    out_days: Dict[str, Dict[str, Any]] = {}
+    raw_days = data.get("days") if isinstance(data.get("days"), dict) else {}
+
+    for day_key in WEEKDAY_KEYS:
+        d_def = base["days"][day_key]
+        d_in = raw_days.get(day_key) if isinstance(raw_days.get(day_key), dict) else {}
+        start_s = str(d_in.get("start") or d_def["start"]).strip()
+        end_s = str(d_in.get("end") or d_def["end"]).strip()
+        if not HHMM_RE.match(start_s):
+            start_s = d_def["start"]
+        if not HHMM_RE.match(end_s):
+            end_s = d_def["end"]
+        out_days[day_key] = {
+            "enabled": bool(d_in.get("enabled", d_def["enabled"])),
+            "start": start_s,
+            "end": end_s,
+        }
+
+    return {
+        "enabled": bool(data.get("enabled", False)),
+        "timezone": tz_val,
+        "days": out_days,
+    }
+
+
+def _now_in_timezone(tz_name: str) -> datetime:
+    clean_tz = (tz_name or "Europe/London").strip()
+    if ZoneInfo is not None:
+        try:
+            return datetime.now(ZoneInfo(clean_tz))
+        except Exception:
+            pass
+
+    utc_now = datetime.now(timezone.utc)
+    if clean_tz in ("UTC", "GMT", "Etc/UTC"):
+        return utc_now
+
+    # Pure-Python fallback for Europe/London & Europe/Dublin (BST/IST: last Sun Mar 01:00 UTC -> last Sun Oct 01:00 UTC)
+    if clean_tz in ("Europe/London", "Europe/Dublin", "GB"):
+        y = utc_now.year
+        mar31 = datetime(y, 3, 31, 1, 0, tzinfo=timezone.utc)
+        bst_start = mar31 - timedelta(days=(mar31.weekday() + 1) % 7)
+        oct31 = datetime(y, 10, 31, 1, 0, tzinfo=timezone.utc)
+        bst_end = oct31 - timedelta(days=(oct31.weekday() + 1) % 7)
+        offset = timedelta(hours=1) if (bst_start <= utc_now < bst_end) else timedelta(0)
+        return utc_now.astimezone(timezone(offset))
+
+    return datetime.now()
+
+
+def _hhmm_to_minutes(hhmm: str) -> int:
+    h, m = hhmm.split(":", 1)
+    return int(h) * 60 + int(m)
+
+
+def evaluate_work_hours(raw: Any, include_schedule: bool = False) -> Dict[str, Any]:
+    wh = normalize_work_hours(raw)
+    now_local = _now_in_timezone(wh["timezone"])
+    day_idx = now_local.weekday()
+    today_key = WEEKDAY_KEYS[day_idx]
+    prev_key = WEEKDAY_KEYS[(day_idx - 1) % 7]
+    cur_mins = now_local.hour * 60 + now_local.minute
+
+    if not wh["enabled"]:
+        res = {
+            "enabled": False,
+            "in_hours": True,
+            "muted": False,
+            "timezone": wh["timezone"],
+            "local_time": now_local.strftime("%H:%M"),
+            "today_key": today_key,
+            "today_window": "24/7",
+        }
+        if include_schedule:
+            res["schedule"] = wh
+        return res
+
+    today_cfg = wh["days"][today_key]
+    prev_cfg = wh["days"][prev_key]
+    in_hours = False
+
+    if today_cfg["enabled"]:
+        t_start = _hhmm_to_minutes(today_cfg["start"])
+        t_end = _hhmm_to_minutes(today_cfg["end"])
+        if t_start == t_end:
+            in_hours = True
+        elif t_start < t_end:
+            in_hours = t_start <= cur_mins < t_end
+        else:
+            in_hours = cur_mins >= t_start
+
+    # Handle overnight shift spillover from yesterday (e.g. 22:00 -> 06:00)
+    if not in_hours and prev_cfg["enabled"]:
+        p_start = _hhmm_to_minutes(prev_cfg["start"])
+        p_end = _hhmm_to_minutes(prev_cfg["end"])
+        if p_start > p_end and cur_mins < p_end:
+            in_hours = True
+
+    today_window = f"{today_cfg['start']}–{today_cfg['end']}" if today_cfg["enabled"] else "Day Off"
+    res = {
+        "enabled": True,
+        "in_hours": in_hours,
+        "muted": not in_hours,
+        "timezone": wh["timezone"],
+        "local_time": now_local.strftime("%H:%M"),
+        "today_key": today_key,
+        "today_window": today_window,
+    }
+    if include_schedule:
+        res["schedule"] = wh
+    return res
+
+
 def check_rbac(role: str, method: str, path: str):
     if role == "full":
         return
@@ -81,7 +236,7 @@ def check_rbac(role: str, method: str, path: str):
     # Block API keys, integration configs, and user/role management for Mid and Staff
     if p == "/api/settings":
         raise HTTPException(status_code=403, detail="Insufficient permissions: Full access required for settings & API keys.")
-    if p.startswith("/api/users") and p != "/api/users/change-password":
+    if p.startswith("/api/users") and p not in ("/api/users/change-password", "/api/users/me/working-hours"):
         raise HTTPException(status_code=403, detail="Insufficient permissions: Full access required for user management.")
     if (
         p.endswith("/config")
@@ -149,8 +304,35 @@ def get_client_ip(request: Request) -> str:
 
 @app.middleware("http")
 async def security_headers_middleware(request: Request, call_next):
-    response: Response = await call_next(request)
     path = request.url.path
+
+    # Suppress Android app background alerts when the authenticated user is outside working hours
+    if path == "/api/mobile/alerts" and request.method == "GET":
+        token = request.cookies.get("monster_session")
+        if token:
+            try:
+                conn = get_db()
+                try:
+                    row = conn.execute(
+                        """SELECT u.work_hours
+                           FROM sessions s
+                           JOIN users u ON u.id = s.user_id
+                           WHERE s.token=? AND s.expires_at > ?""",
+                        (token, time.time())
+                    ).fetchone()
+                finally:
+                    conn.close()
+                if row and evaluate_work_hours(row["work_hours"])["muted"]:
+                    muted_resp = Response(status_code=204)
+                    muted_resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+                    muted_resp.headers["X-Frame-Options"] = "DENY"
+                    muted_resp.headers["X-Content-Type-Options"] = "nosniff"
+                    muted_resp.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+                    return muted_resp
+            except Exception:
+                pass
+
+    response: Response = await call_next(request)
 
     if path.startswith(STATIC_CACHE_PREFIXES):
         if "cache-control" not in response.headers:
@@ -198,6 +380,7 @@ def init_db():
             role TEXT DEFAULT 'full',
             totp_secret TEXT DEFAULT '',
             totp_enabled INTEGER DEFAULT 0,
+            work_hours TEXT DEFAULT '',
             created_at TEXT NOT NULL
         )
     """)
@@ -255,6 +438,7 @@ def init_db():
     """)
 
     ensure_column(cur, "users", "display_name TEXT DEFAULT ''")
+    ensure_column(cur, "users", "work_hours TEXT DEFAULT ''")
     ensure_column(cur, "servers", "metrics_url TEXT DEFAULT ''")
     ensure_column(cur, "servers", "backup_metrics_url TEXT DEFAULT ''")
     ensure_column(cur, "servers", "plesk_url TEXT DEFAULT ''")
@@ -313,7 +497,7 @@ def require_session(request: Request) -> Dict[str, Any]:
     conn = get_db()
     try:
         row = conn.execute(
-            """SELECT s.*, u.role AS user_role, u.display_name AS user_display_name
+            """SELECT s.*, u.role AS user_role, u.display_name AS user_display_name, u.work_hours AS user_work_hours
                FROM sessions s
                JOIN users u ON u.id = s.user_id
                WHERE s.token=?""",
@@ -331,6 +515,9 @@ def require_session(request: Request) -> Dict[str, Any]:
     session_data["role"] = normalize_role(session_data.pop("user_role", "staff"))
     raw_disp = (session_data.pop("user_display_name", "") or "").strip()
     session_data["display_name"] = raw_disp or session_data["username"]
+    raw_wh = session_data.pop("user_work_hours", "")
+    session_data["work_hours"] = normalize_work_hours(raw_wh)
+    session_data["work_hours_status"] = evaluate_work_hours(raw_wh, include_schedule=True)
 
     if request.method in ("POST", "PUT", "DELETE"):
         csrf_header = request.headers.get("x-csrf-token", "")
@@ -874,6 +1061,12 @@ class UserDisplayNamePayload(BaseModel):
     display_name: Optional[str] = ""
 
 
+class UserWorkHoursPayload(BaseModel):
+    enabled: bool = False
+    timezone: str = "Europe/London"
+    days: Dict[str, Dict[str, Any]] = {}
+
+
 class PasswordChangePayload(BaseModel):
     new_password: str
 
@@ -985,6 +1178,7 @@ async def login(payload: LoginPayload, request: Request, response: Response):
         )
         conn.commit()
         user_disp = (user["display_name"] or "").strip() if "display_name" in user.keys() else ""
+        user_wh = user["work_hours"] if "work_hours" in user.keys() else ""
     finally:
         conn.close()
 
@@ -1002,6 +1196,7 @@ async def login(payload: LoginPayload, request: Request, response: Response):
         "username": user["username"],
         "display_name": user_disp or user["username"],
         "role": normalize_role(user["role"]),
+        "work_hours_status": evaluate_work_hours(user_wh, include_schedule=True),
         "csrf_token": csrf_token
     }
 
@@ -1020,18 +1215,26 @@ async def logout(request: Request, response: Response):
     return {"status": "logged_out"}
 
 
+@app.get("/api/users/me/working-hours")
+async def get_my_working_hours(sess: Dict = Depends(require_session)):
+    return sess["work_hours_status"]
+
+
 @app.get("/api/users")
 async def list_users(sess: Dict = Depends(require_session)):
     conn = get_db()
     try:
         rows = conn.execute(
-            "SELECT id, username, display_name, role, totp_enabled, created_at FROM users ORDER BY id ASC"
+            "SELECT id, username, display_name, role, totp_enabled, work_hours, created_at FROM users ORDER BY id ASC"
         ).fetchall()
         out = []
         for r in rows:
             d = dict(r)
             d["role"] = normalize_role(d.get("role"))
             d["display_name"] = (d.get("display_name") or "").strip()
+            raw_wh = d.pop("work_hours", "")
+            d["work_hours"] = normalize_work_hours(raw_wh)
+            d["work_hours_status"] = evaluate_work_hours(raw_wh, include_schedule=False)
             out.append(d)
         return out
     finally:
@@ -1049,9 +1252,9 @@ async def create_user(payload: UserCreatePayload, sess: Dict = Depends(require_s
     conn = get_db()
     try:
         conn.execute(
-            "INSERT INTO users (username, display_name, password_hash, role, totp_secret, totp_enabled, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO users (username, display_name, password_hash, role, totp_secret, totp_enabled, work_hours, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (payload.username.strip(), clean_display, hash_password(payload.password), clean_role, totp_secret, totp_enabled,
-             datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"))
+             json.dumps(default_work_hours()), datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"))
         )
         conn.commit()
     except sqlite3.IntegrityError:
@@ -1104,6 +1307,28 @@ async def update_user_display_name(user_id: int, payload: UserDisplayNamePayload
     finally:
         conn.close()
     return {"status": "updated", "display_name": clean_display}
+
+
+@app.put("/api/users/{user_id}/working-hours")
+async def update_user_working_hours(user_id: int, payload: UserWorkHoursPayload, sess: Dict = Depends(require_session)):
+    clean_wh = normalize_work_hours({
+        "enabled": payload.enabled,
+        "timezone": payload.timezone,
+        "days": payload.days,
+    })
+    conn = get_db()
+    try:
+        cur = conn.execute("UPDATE users SET work_hours=? WHERE id=?", (json.dumps(clean_wh), user_id))
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="User not found")
+        conn.commit()
+    finally:
+        conn.close()
+    return {
+        "status": "updated",
+        "work_hours": clean_wh,
+        "work_hours_status": evaluate_work_hours(clean_wh, include_schedule=True),
+    }
 
 
 @app.post("/api/users/{user_id}/password")
@@ -1255,6 +1480,7 @@ async def get_dashboard_data(sess: Dict = Depends(require_session)):
         "current_user": sess["username"],
         "current_display_name": sess["display_name"],
         "current_role": sess["role"],
+        "work_hours_status": sess["work_hours_status"],
         "csrf_token": sess["csrf_token"],
         "last_poll": CACHE["last_poll"],
         "whmcs": CACHE["whmcs"],
