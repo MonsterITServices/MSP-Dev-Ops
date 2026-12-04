@@ -1506,6 +1506,8 @@ from backup_api import register_backups
 register_backups(app, get_db, require_session)
 from branding_api import register_branding, get_branding_dict
 register_branding(app, get_db, require_session)
+from unifi_reports_api import register_unifi_reports
+register_unifi_reports(app, get_db, require_session)
 
 
 # --- AGENT PUSH & CRUD ROUTES ---

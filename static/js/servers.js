@@ -3,6 +3,8 @@ const BACKUP_LABELS = {
   ionos_acronis: 'IONOS Acronis',
   windows_backup: 'Windows Backup',
   windows_exporter: 'Windows Backup',
+  azure_mars: 'Azure MARS',
+  azure_blob: 'Azure Blob',
   zerobyte: 'ZeroByte',
   none: 'None'
 };
@@ -23,6 +25,10 @@ function renderServers() {
   const srvGrid = document.getElementById('servers-grid');
   srvGrid.innerHTML = SERVERS_CACHE.map(s => {
     const bLabel = BACKUP_LABELS[s.backup_type] || s.backup_type;
+    const bStat = String(s.backup_status || '');
+    const bColor = (bStat === 'OK' || bStat === 'Healthy')
+      ? 'text-emerald-400'
+      : (/fail|error|stopped|stale/i.test(bStat) ? 'text-rose-400' : 'text-amber-400');
     const healthOk = s.disk_health && (s.disk_health.toLowerCase().includes('healthy') || s.disk_health.toLowerCase() === 'ok');
     const pleskOk = s.plesk_services && s.plesk_services.includes('OK');
     const rdBadge = s.rustdesk_online === true
@@ -93,11 +99,11 @@ function renderServers() {
           <div class="bg-slate-900/90 border border-slate-800 rounded p-2.5 mb-3 text-xs flex items-center justify-between">
             <div>
               <span class="text-slate-400">${escapeHtml(bLabel)}:</span>
-              <span class="font-bold ml-1 ${s.backup_status === 'OK' || s.backup_status === 'Healthy' ? 'text-emerald-400' : 'text-amber-400'}">${escapeHtml(s.backup_status)}</span>
+              <span class="font-bold ml-1 ${bColor}">${escapeHtml(s.backup_status)}</span>
               ${s.backup_last_run ? `<div class="text-[11px] text-slate-400 mt-0.5">Last Run: ${escapeHtml(s.backup_last_run)}</div>` : ''}
             </div>
             <div class="text-right">
-              ${s.backup_size_gb ? `<div class="text-slate-200 font-semibold">${s.backup_size_gb} GB</div>` : ''}
+              ${s.backup_size_gb !== null && s.backup_size_gb !== undefined ? `<div class="text-slate-200 font-semibold">${s.backup_size_gb} GB</div>` : ''}
               ${s.backup_snapshots !== null && s.backup_snapshots !== undefined ? `<span class="px-2 py-0.5 bg-slate-800 rounded text-slate-300">Snaps: ${s.backup_snapshots}</span>` : ''}
             </div>
           </div>
@@ -157,6 +163,7 @@ function showAgentSetup(id) {
   const s = SERVERS_CACHE.find(x => x.id === id);
   if (!s) return;
   const portalUrl = `${window.location.origin}/api/agent/push`;
+  const bType = (s.backup_type || 'none').replace(/[^a-z0-9_]/gi, '');
   document.getElementById('agent-modal-title').textContent = `1-Click Agent Setup for #${s.id}: ${s.name}`;
 
   let script = '';
@@ -167,6 +174,7 @@ $Lines = @(
     '$PortalUrl  = "${portalUrl}"',
     '$AgentToken = "${AGENT_TOKEN}"',
     '$ServerId   = ${s.id}',
+    '$BackupType = "${bType}"',
     '[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12',
     '$Procs    = Get-CimInstance Win32_Processor',
     '$CpuPct   = [math]::Round(($Procs | Measure-Object -Property LoadPercentage -Average).Average, 1)',
@@ -198,8 +206,42 @@ $Lines = @(
     '}',
     '$BackupStatus  = "Healthy"',
     '$BackupLastRun = ""',
-    '$AcronisSvc = Get-Service -Name "MMS" -ErrorAction SilentlyContinue',
-    'if ($AcronisSvc) {',
+    '$BackupSizeGb  = $null',
+    '$BackupSnaps   = $null',
+    '$MarsSvc       = Get-Service -Name "obengine" -ErrorAction SilentlyContinue',
+    '$AcronisSvc    = Get-Service -Name "MMS" -ErrorAction SilentlyContinue',
+    'if ($BackupType -eq "azure_mars" -or ($BackupType -ne "ionos_acronis" -and $BackupType -ne "windows_backup" -and $MarsSvc)) {',
+    '    if (-not $MarsSvc -or $MarsSvc.Status -ne "Running") {',
+    '        $BackupStatus = "Agent Stopped"',
+    '    } else {',
+    '        try {',
+    '            $MarsMod = "C:\\Program Files\\Microsoft Azure Recovery Services Agent\\bin\\Modules\\MSOnlineBackup"',
+    '            if (Test-Path $MarsMod) { Import-Module $MarsMod -ErrorAction Stop }',
+    '            $LastJob = Get-OBJob -Previous 10 -ErrorAction Stop | Where-Object { "$($_.JobType)" -match "Backup" } | Sort-Object EndTime -Descending | Select-Object -First 1',
+    '            if ($LastJob) {',
+    '                $StateText = "$($LastJob.JobStatus) $($LastJob.JobState)".Trim()',
+    '                if ($StateText -match "Fail|Abort|Cancel|Error") { $BackupStatus = "Failed" }',
+    '                elseif ($StateText -match "Warning") { $BackupStatus = "Warning" }',
+    '                elseif ($StateText -match "InProgress|Running") { $BackupStatus = "Running" }',
+    '                elseif ($StateText -match "Completed|Success") { $BackupStatus = "Healthy" }',
+    '                else { $BackupStatus = $StateText }',
+    '                if ($LastJob.EndTime) { $BackupLastRun = $LastJob.EndTime.ToUniversalTime().ToString("yyyy-MM-dd HH:mm") }',
+    '            } else {',
+    '                $BackupStatus = "No Recent Backup"',
+    '            }',
+    '            try { $Usage = Get-OBMachineUsage -ErrorAction Stop; if ($Usage -and $Usage.StorageUsedByMachineInBytes) { $BackupSizeGb = [math]::Round(($Usage.StorageUsedByMachineInBytes / 1GB), 2) } } catch {}',
+    '            try { $Rps = @(Get-OBAllRecoveryPoints -ErrorAction Stop); $BackupSnaps = $Rps.Count } catch {}',
+    '        } catch {',
+    '            $Ev = Get-WinEvent -LogName "CloudBackup/Operational" -MaxEvents 15 -ErrorAction SilentlyContinue | Where-Object { $_.Message -match "backup" } | Select-Object -First 1',
+    '            if ($Ev) {',
+    '                $BackupStatus = if ($Ev.LevelDisplayName -eq "Error") { "Failed" } elseif ($Ev.LevelDisplayName -eq "Warning") { "Warning" } else { "Healthy" }',
+    '                $BackupLastRun = $Ev.TimeCreated.ToUniversalTime().ToString("yyyy-MM-dd HH:mm")',
+    '            } else {',
+    '                $BackupStatus = "Error"',
+    '            }',
+    '        }',
+    '    }',
+    '} elseif ($AcronisSvc) {',
     '    $BackupStatus = if ($AcronisSvc.Status -eq "Running") { "OK" } else { "Agent Stopped" }',
     '    $LatestAcronis = Get-ChildItem "C:\\ProgramData\\Acronis" -Recurse -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1',
     '    if ($LatestAcronis) { $BackupLastRun = $LatestAcronis.LastWriteTime.ToUniversalTime().ToString("yyyy-MM-dd HH:mm") }',
@@ -212,19 +254,21 @@ $Lines = @(
     '    } else { $BackupStatus = "No Recent Backup" }',
     '}',
     '$Payload = @{',
-    '    server_id       = $ServerId',
-    '    cpu_pct         = $CpuPct',
-    '    cpu_cores       = $CpuCores',
-    '    mem_pct         = $MemPct',
-    '    ram_used_gb     = $RamUsed',
-    '    ram_total_gb    = $RamTotal',
-    '    disk_pct        = $DiskPct',
-    '    disk_count      = $DiskCount',
-    '    disk_total_gb   = $DiskTotal',
-    '    raid_type       = $RaidType',
-    '    disk_health     = $DiskHealth',
-    '    backup_status   = $BackupStatus',
-    '    backup_last_run = $BackupLastRun',
+    '    server_id        = $ServerId',
+    '    cpu_pct          = $CpuPct',
+    '    cpu_cores        = $CpuCores',
+    '    mem_pct          = $MemPct',
+    '    ram_used_gb      = $RamUsed',
+    '    ram_total_gb     = $RamTotal',
+    '    disk_pct         = $DiskPct',
+    '    disk_count       = $DiskCount',
+    '    disk_total_gb    = $DiskTotal',
+    '    raid_type        = $RaidType',
+    '    disk_health      = $DiskHealth',
+    '    backup_status    = $BackupStatus',
+    '    backup_last_run  = $BackupLastRun',
+    '    backup_size_gb   = $BackupSizeGb',
+    '    backup_snapshots = $BackupSnaps',
     '} | ConvertTo-Json',
     'Invoke-RestMethod -Uri $PortalUrl -Method Post -Headers @{"X-Agent-Token"=$AgentToken; "Content-Type"="application/json"} -Body $Payload'
 )
@@ -238,6 +282,7 @@ cat << 'EOF' | sudo tee /usr/local/bin/monster-ops-agent.sh >/dev/null
 PORTAL_URL="${portalUrl}"
 AGENT_TOKEN="${AGENT_TOKEN}"
 SERVER_ID=${s.id}
+BACKUP_TYPE="${bType}"
 
 CPU_CORES=$(nproc)
 CPU_IDLE=$(top -bn2 -d 1 | grep "Cpu(s)" | tail -n1 | awk -F',' '{for(i=1;i<=NF;i++) if($i ~ /id/) print $i}' | awk '{print $1}')
@@ -266,6 +311,7 @@ PLESK_DOMAINS="null"
 PLESK_SVCS=""
 BACKUP_STATUS="OK"
 LAST_RUN=""
+BACKUP_SIZE_GB="null"
 SNAPS="null"
 
 if command -v plesk >/dev/null 2>&1; then
@@ -283,7 +329,35 @@ if command -v plesk >/dev/null 2>&1; then
     else
         PLESK_SVCS="Down:$DOWN_SVCS"
     fi
+fi
 
+if [ "$BACKUP_TYPE" = "azure_blob" ] || { [ "$BACKUP_TYPE" != "plesk_backup" ] && [ -f /var/lib/monster-ops/azure-backup.json ]; }; then
+    if [ -f /var/lib/monster-ops/azure-backup.json ]; then
+        AZ_INFO=$(python3 - << 'PYEOF'
+import json, time
+try:
+    with open("/var/lib/monster-ops/azure-backup.json", "r", encoding="utf-8") as f:
+        d = json.load(f)
+    st = str(d.get("status") or "Error").replace("|", " ").replace('"', "")
+    ts = int(d.get("last_ts") or 0)
+    max_h = float(d.get("max_age_hours") or 26)
+    if st in ("OK", "Healthy") and ts > 0 and (time.time() - ts) > (max_h * 3600):
+        st = "Failed"
+    lr = str(d.get("last_run") or "").replace("|", " ").replace('"', "")
+    sz = d.get("size_gb")
+    sn = d.get("snapshots")
+    sz_s = "null" if sz is None or sz == "" else str(round(float(sz), 2))
+    sn_s = "null" if sn is None or sn == "" else str(int(sn))
+    print(f"{st}|{lr}|{sz_s}|{sn_s}")
+except Exception:
+    print("Error||null|null")
+PYEOF
+)
+        IFS='|' read -r BACKUP_STATUS LAST_RUN BACKUP_SIZE_GB SNAPS <<< "$AZ_INFO"
+    else
+        BACKUP_STATUS="Waiting for Data"
+    fi
+elif command -v plesk >/dev/null 2>&1; then
     PMM_LOG=$(ls -t /var/log/plesk/PMM/backup-*/backup.log 2>/dev/null | head -n1)
     if [ -n "$PMM_LOG" ]; then
         LAST_RUN=$(date -u -r "$PMM_LOG" +"%Y-%m-%d %H:%M")
@@ -327,6 +401,7 @@ curl -s -X POST "$PORTAL_URL" \\
     \\"plesk_services\\": \\"$PLESK_SVCS\\",
     \\"backup_status\\": \\"$BACKUP_STATUS\\",
     \\"backup_last_run\\": \\"$LAST_RUN\\",
+    \\"backup_size_gb\\": \${BACKUP_SIZE_GB:-null},
     \\"backup_snapshots\\": \${SNAPS:-null}
   }" >/dev/null
 EOF

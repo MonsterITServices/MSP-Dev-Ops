@@ -46,3 +46,8 @@ body.role-mid button[onclick*="openBrandingModal"],
 body.role-staff button[onclick*="openBrandingModal"] {
   display: none !important;
 }
+
+/* Hide UniFi Weekly Activity Reports for Staff (Full & Mid only) */
+body.role-staff #btn-unifi-reports {
+  display: none !important;
+}

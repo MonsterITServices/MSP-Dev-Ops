@@ -40,6 +40,11 @@ def _get_base_url(request: Request) -> str:
     return f"{proto}://{host}".rstrip("/")
 
 
+def _parse_recipients(raw: Optional[str], fallback: Optional[str]) -> list[str]:
+    source = raw if (raw is not None and str(raw).strip()) else (fallback or "")
+    return [e.strip() for e in str(source).replace(";", ",").split(",") if e.strip()]
+
+
 def register_email(app, get_db, require_session):
     def _ensure_table():
         conn = get_db()
@@ -77,23 +82,25 @@ def register_email(app, get_db, require_session):
         conn.close()
         return dict(row) if row else {}
 
-    def _send_via_smtp(cfg: Dict[str, Any], subject: str, body: str):
+    def _send_via_smtp(cfg: Dict[str, Any], subject: str, body: str, to_override: Optional[str] = None, html_body: Optional[str] = None):
         host = (cfg.get("smtp_host") or "").strip()
         port = int(cfg.get("smtp_port") or 587)
         user = (cfg.get("smtp_user") or "").strip()
         pwd = cfg.get("smtp_pass") or ""
         use_tls = bool(cfg.get("smtp_tls", 1))
         sender = (cfg.get("from_email") or user).strip()
-        recipients = [e.strip() for e in (cfg.get("alert_to") or "").split(",") if e.strip()]
+        recipients = _parse_recipients(to_override, cfg.get("alert_to"))
 
         if not host or not recipients:
-            raise ValueError("SMTP host and Alert Recipient email are required.")
+            raise ValueError("SMTP host and recipient email are required.")
 
         msg = EmailMessage()
         msg["Subject"] = subject
         msg["From"] = sender
         msg["To"] = ", ".join(recipients)
         msg.set_content(body)
+        if html_body:
+            msg.add_alternative(html_body, subtype="html")
 
         if port == 465:
             with smtplib.SMTP_SSL(host, port, timeout=15) as server:
@@ -108,17 +115,17 @@ def register_email(app, get_db, require_session):
                     server.login(user, pwd)
                 server.send_message(msg)
 
-    async def _send_via_microsoft(cfg: Dict[str, Any], subject: str, body: str):
+    async def _send_via_microsoft(cfg: Dict[str, Any], subject: str, body: str, to_override: Optional[str] = None, html_body: Optional[str] = None):
         tenant = (cfg.get("ms_tenant_id") or "common").strip()
         client_id = (cfg.get("ms_client_id") or "").strip()
         client_secret = (cfg.get("ms_client_secret") or "").strip()
         refresh_token = (cfg.get("ms_refresh_token") or "").strip()
-        recipients = [e.strip() for e in (cfg.get("alert_to") or "").split(",") if e.strip()]
+        recipients = _parse_recipients(to_override, cfg.get("alert_to"))
 
         if not (client_id and client_secret and refresh_token):
             raise ValueError("Microsoft 365 is not linked yet. Click 'Link Microsoft 365 Account' first.")
         if not recipients:
-            raise ValueError("Alert Recipient email is required.")
+            raise ValueError("Recipient email is required.")
 
         async with httpx.AsyncClient(timeout=20.0) as client:
             r_tok = await client.post(
@@ -145,7 +152,10 @@ def register_email(app, get_db, require_session):
             payload = {
                 "message": {
                     "subject": subject,
-                    "body": {"contentType": "Text", "content": body},
+                    "body": {
+                        "contentType": "HTML" if html_body else "Text",
+                        "content": html_body if html_body else body
+                    },
                     "toRecipients": [{"emailAddress": {"address": r}} for r in recipients]
                 },
                 "saveToSentItems": "false"
@@ -158,16 +168,16 @@ def register_email(app, get_db, require_session):
             if r_send.status_code not in (200, 202):
                 raise ValueError(f"Microsoft Graph sendMail failed ({r_send.status_code}): {r_send.text[:200]}")
 
-    async def _send_via_google(cfg: Dict[str, Any], subject: str, body: str):
+    async def _send_via_google(cfg: Dict[str, Any], subject: str, body: str, to_override: Optional[str] = None, html_body: Optional[str] = None):
         client_id = (cfg.get("google_client_id") or "").strip()
         client_secret = (cfg.get("google_client_secret") or "").strip()
         refresh_token = (cfg.get("google_refresh_token") or "").strip()
-        recipients = [e.strip() for e in (cfg.get("alert_to") or "").split(",") if e.strip()]
+        recipients = _parse_recipients(to_override, cfg.get("alert_to"))
 
         if not (client_id and client_secret and refresh_token):
             raise ValueError("Google account is not linked yet. Click 'Link Google Account' first.")
         if not recipients:
-            raise ValueError("Alert Recipient email is required.")
+            raise ValueError("Recipient email is required.")
 
         async with httpx.AsyncClient(timeout=20.0) as client:
             r_tok = await client.post(
@@ -190,6 +200,8 @@ def register_email(app, get_db, require_session):
             if cfg.get("google_connected_email"):
                 msg["From"] = cfg["google_connected_email"]
             msg.set_content(body)
+            if html_body:
+                msg.add_alternative(html_body, subtype="html")
 
             raw_b64 = base64.urlsafe_b64encode(msg.as_bytes()).decode("ascii")
             r_send = await client.post(
@@ -200,19 +212,19 @@ def register_email(app, get_db, require_session):
             if r_send.status_code != 200:
                 raise ValueError(f"Gmail API send failed ({r_send.status_code}): {r_send.text[:200]}")
 
-    async def send_alert_email(subject: str, body: str):
+    async def send_alert_email(subject: str, body: str, to_override: Optional[str] = None, html_body: Optional[str] = None):
         cfg = _get_cfg()
         provider = (cfg.get("provider") or "none").lower()
         if provider == "smtp":
-            await asyncio.to_thread(_send_via_smtp, cfg, subject, body)
+            await asyncio.to_thread(_send_via_smtp, cfg, subject, body, to_override, html_body)
         elif provider == "microsoft":
-            await _send_via_microsoft(cfg, subject, body)
+            await _send_via_microsoft(cfg, subject, body, to_override, html_body)
         elif provider == "google":
-            await _send_via_google(cfg, subject, body)
+            await _send_via_google(cfg, subject, body, to_override, html_body)
         else:
-            raise ValueError("Email alerts are disabled (Provider is set to None).")
+            raise ValueError("Email alerts are disabled (Provider is set to None in Email Alerts setup).")
 
-    # Expose helper on app.state so other modules can trigger email alerts easily
+    # Expose helper on app.state so other modules can trigger plain or HTML emails
     app.state.send_alert_email = send_alert_email
 
     @router.get("/api/email/config")

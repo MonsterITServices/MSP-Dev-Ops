@@ -40,6 +40,7 @@ COPY --chown=monsterops:monsterops integrations.py /app/integrations.py
 COPY --chown=monsterops:monsterops rustdesk_api.py /app/rustdesk_api.py
 COPY --chown=monsterops:monsterops whmcs_api.py /app/whmcs_api.py
 COPY --chown=monsterops:monsterops unifi_api.py /app/unifi_api.py
+COPY --chown=monsterops:monsterops unifi_reports_api.py /app/unifi_reports_api.py
 COPY --chown=monsterops:monsterops email_api.py /app/email_api.py
 COPY --chown=monsterops:monsterops xcitium_api.py /app/xcitium_api.py
 COPY --chown=monsterops:monsterops service_status_api.py /app/service_status_api.py
