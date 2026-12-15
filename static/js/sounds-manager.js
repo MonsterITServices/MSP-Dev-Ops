@@ -31,6 +31,11 @@
       website_down: { enabled: true, sound: 'builtin:alert_pulse', volume: 0.95 },
     },
   };
+  let GLOBAL_OVERRIDE_ACTIVE = false;
+  let CAN_MANAGE_GLOBAL = false;
+  let CURRENT_SND_USER = '';
+  let SOUND_REPO = [];
+  let SHOW_BUILTIN_PRESETS = false;
 
   function loadLcarsPrefs() {
     try {
@@ -53,8 +58,6 @@
     } catch (e) {}
   }
 
-  let SOUND_REPO = [];
-  let SHOW_BUILTIN_PRESETS = false;
   let AUDIO_CTX = null;
   let ACTIVE_AUDIO_EL = null;
   let WATERMARKS = null;
@@ -205,7 +208,6 @@
       osc.stop(now + offset + dur + 0.015);
     }
 
-    // Classic Star Trek computer telemetry double-chirp
     blip(1318.51, 0.00, 0.08);
     blip(1760.00, 0.09, 0.11);
     blip(1318.51, 0.25, 0.08);
@@ -321,7 +323,6 @@
     }
   }
 
-  // --- FLOATING LCARS OUTAGE ALERT BANNER ---
   function renderLcarsAlertBanner(unsilencedSites) {
     let banner = document.getElementById('lcars-outage-banner');
     if (!unsilencedSites || !unsilencedSites.length) {
@@ -410,9 +411,12 @@
     if (!btn) return;
     const inDropdown = Boolean(btn.closest('#hdr-settings-menu'));
     if (inDropdown) {
-      btn.innerHTML = SOUND_CFG.master_enabled
-        ? '<span>🔊 Sounds</span><span class="text-[10px] text-emerald-400">On</span>'
-        : '<span>🔇 Sounds</span><span class="text-[10px] text-slate-500">Off</span>';
+      const statusTag = GLOBAL_OVERRIDE_ACTIVE
+        ? '<span class="text-[10px] text-amber-400">Global</span>'
+        : (SOUND_CFG.master_enabled
+          ? '<span class="text-[10px] text-emerald-400">On</span>'
+          : '<span class="text-[10px] text-slate-500">Off</span>');
+      btn.innerHTML = `<span>${SOUND_CFG.master_enabled ? '🔊' : '🔇'} Sounds</span>${statusTag}`;
       btn.className = SOUND_CFG.master_enabled
         ? 'w-full text-left px-3.5 py-2 text-emerald-300 hover:bg-slate-800 flex items-center justify-between font-medium'
         : 'w-full text-left px-3.5 py-2 text-slate-400 hover:bg-slate-800 flex items-center justify-between font-medium';
@@ -464,15 +468,40 @@
         <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-[#11151d]">
           <div>
             <h3 class="text-base font-bold text-white">🔊 Notification Sound Effects &amp; Custom Repository</h3>
-            <div class="text-[11px] text-slate-400 mt-0.5">Configure alert sounds, Star Trek LCARS computer voice announcements, and custom audio files.</div>
+            <div id="snd-modal-subtitle" class="text-[11px] text-slate-400 mt-0.5">Customize your personal alert sounds &amp; volumes, or preview sounds from the shared repository.</div>
           </div>
-          <div class="flex items-center gap-2 text-xs">
-            <button type="button" onclick="saveSoundConfig()" id="btn-snd-save" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded">Save Sound Settings</button>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button type="button" onclick="saveSoundConfig()" id="btn-snd-save" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded">Save My Sound Settings</button>
             <button type="button" onclick="closeModal('modal-sound-effects')" class="px-2 py-1 text-slate-400 hover:text-white text-sm">✕</button>
           </div>
         </div>
 
         <div class="flex-1 overflow-y-auto p-4 space-y-5 text-xs">
+          <!-- STAFF NOTICE WHEN GLOBAL ADMIN OVERRIDE IS ACTIVE -->
+          <div id="snd-staff-override-notice" class="hidden bg-amber-950/50 border border-amber-600/80 rounded-lg p-3.5 text-amber-200 flex items-center justify-between gap-3">
+            <div>
+              <div class="font-bold text-amber-300">🛡️ Global Admin Override Active</div>
+              <div class="text-[11px] text-amber-100/90 mt-0.5">An administrator is currently enforcing global sound and volume settings across all staff. You can still preview all shared sounds below.</div>
+            </div>
+          </div>
+
+          <!-- ADMIN GLOBAL OVERRIDE PANEL (FULL / MID ADMINS ONLY) -->
+          <div id="snd-admin-override-box" class="hidden bg-indigo-950/35 border border-indigo-600/60 rounded-lg p-3.5 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="flex items-center gap-2.5 cursor-pointer font-bold text-indigo-200 text-xs">
+                <input type="checkbox" id="snd-global-override-chk" class="rounded w-4 h-4">
+                <span>🛡️ Global Admin Override (Enforce these sounds &amp; volumes for ALL staff)</span>
+              </label>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btn-snd-save-global" onclick="saveGlobalSoundConfig()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded">Save Global Settings &amp; Override</button>
+                <button type="button" onclick="resetAllStaffSounds()" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 rounded font-semibold">↻ Reset All Staff to Global</button>
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-300">
+              When <strong>Global Admin Override</strong> is unchecked, each staff member can choose their own sounds and volume levels while your global settings act as the default template.
+            </div>
+          </div>
+
           <!-- MASTER CONTROLS -->
           <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-3.5 flex flex-wrap items-center justify-between gap-4">
             <label class="flex items-center gap-2.5 cursor-pointer text-sm font-semibold text-white">
@@ -518,14 +547,14 @@
             <div id="snd-events-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
           </div>
 
-          <!-- CUSTOM SOUND REPOSITORY -->
+          <!-- SHARED CUSTOM SOUND REPOSITORY -->
           <div class="bg-slate-900/90 border border-indigo-800/50 rounded-lg p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h4 class="text-sm font-bold text-indigo-300">📁 Custom Sound Repository (<span id="snd-repo-count">0</span> files)</h4>
-                <div class="text-[11px] text-slate-400">Upload one or multiple audio files (.mp3, .wav, .ogg, .m4a, .webm — max 8 MB each). Uploaded sounds are stored in <code>/opt/monster-ops/data/sounds/</code>.</div>
+                <h4 class="text-sm font-bold text-indigo-300">📁 Shared Sound Repository (<span id="snd-repo-count">0</span> files)</h4>
+                <div id="snd-repo-desc" class="text-[11px] text-slate-400">All uploaded sounds are visible to every staff member and appear in every trigger dropdown above.</div>
               </div>
-              <div>
+              <div id="snd-repo-upload-controls">
                 <input type="file" id="snd-repo-upload-input" multiple accept="audio/*,.mp3,.wav,.ogg,.m4a,.webm,.aac" class="hidden" onchange="handleSoundRepoUpload(event)">
                 <button type="button" id="btn-snd-upload" onclick="document.getElementById('snd-repo-upload-input').click()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded">⬆ Upload Sound Files</button>
               </div>
@@ -582,24 +611,56 @@
     const silentOpt = `<option value="builtin:none" ${selectedVal === 'builtin:none' ? 'selected' : ''}>Silent (No Sound)</option>`;
 
     if (isCustomSelected && !SHOW_BUILTIN_PRESETS) {
-      return `<optgroup label="Custom Sound Repository">${customOpts}</optgroup>${silentOpt}`;
+      return `<optgroup label="Shared Sound Repository">${customOpts}</optgroup>${silentOpt}`;
     }
 
     const builtinOpts = BUILTIN_SOUNDS.map(b =>
       `<option value="${escapeHtml(b.id)}" ${selectedVal === b.id ? 'selected' : ''}>${escapeHtml(b.name)}</option>`
     ).join('');
 
-    return (customOpts ? `<optgroup label="Custom Sound Repository">${customOpts}</optgroup>` : '') +
+    return (customOpts ? `<optgroup label="Shared Sound Repository">${customOpts}</optgroup>` : '') +
            `<optgroup label="Built-in Presets">${builtinOpts}${silentOpt}</optgroup>`;
   }
 
   function renderSoundsModalBody() {
+    const lockedForStaff = GLOBAL_OVERRIDE_ACTIVE && !CAN_MANAGE_GLOBAL;
+
+    const adminBox = document.getElementById('snd-admin-override-box');
+    const staffNotice = document.getElementById('snd-staff-override-notice');
+    const overrideChk = document.getElementById('snd-global-override-chk');
+    const savePersonalBtn = document.getElementById('btn-snd-save');
+    const subtitleEl = document.getElementById('snd-modal-subtitle');
+
+    if (adminBox) adminBox.classList.toggle('hidden', !CAN_MANAGE_GLOBAL);
+    if (staffNotice) staffNotice.classList.toggle('hidden', !lockedForStaff);
+    if (overrideChk) overrideChk.checked = GLOBAL_OVERRIDE_ACTIVE;
+
+    if (subtitleEl) {
+      subtitleEl.textContent = CURRENT_SND_USER
+        ? `Signed in as ${CURRENT_SND_USER} • Shared repository is visible to all staff.`
+        : 'Customize your personal alert sounds & volumes, or preview sounds from the shared repository.';
+    }
+
+    if (savePersonalBtn) {
+      savePersonalBtn.classList.toggle('hidden', lockedForStaff);
+    }
+
+    // Show upload/dropzone only to admins, while keeping repository file list & preview visible to all staff
+    document.getElementById('snd-repo-upload-controls')?.classList.toggle('hidden', !CAN_MANAGE_GLOBAL);
+    document.getElementById('snd-repo-dropzone')?.classList.toggle('hidden', !CAN_MANAGE_GLOBAL);
+
     const masterChk = document.getElementById('snd-master-enabled');
     const masterVol = document.getElementById('snd-master-vol');
     const masterLbl = document.getElementById('snd-master-vol-lbl');
-    if (masterChk) masterChk.checked = Boolean(SOUND_CFG.master_enabled);
+    if (masterChk) {
+      masterChk.checked = Boolean(SOUND_CFG.master_enabled);
+      masterChk.disabled = lockedForStaff;
+    }
     const mPct = Math.round((Number(SOUND_CFG.master_volume ?? 0.85)) * 100);
-    if (masterVol) masterVol.value = String(mPct);
+    if (masterVol) {
+      masterVol.value = String(mPct);
+      masterVol.disabled = lockedForStaff;
+    }
     if (masterLbl) masterLbl.textContent = `${mPct}%`;
 
     syncUptimeVoiceControls();
@@ -613,19 +674,19 @@
         const cur = SOUND_CFG.events?.[meta.key] || { enabled: true, sound: 'builtin:chime_triad', volume: 0.85 };
         const vPct = Math.round((Number(cur.volume ?? 0.85)) * 100);
         return `
-          <div class="bg-slate-950/80 border border-slate-800 rounded-lg p-3 space-y-2.5">
+          <div class="bg-slate-950/80 border border-slate-800 rounded-lg p-3 space-y-2.5 ${lockedForStaff ? 'opacity-85' : ''}">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="font-bold text-white text-xs">${meta.icon} ${escapeHtml(meta.title)}</div>
                 <div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(meta.desc)}</div>
               </div>
               <label class="flex items-center gap-1.5 text-slate-200 cursor-pointer shrink-0">
-                <input type="checkbox" id="snd-ev-en-${meta.key}" ${cur.enabled ? 'checked' : ''} class="rounded"> Active
+                <input type="checkbox" id="snd-ev-en-${meta.key}" ${cur.enabled ? 'checked' : ''} ${lockedForStaff ? 'disabled' : ''} class="rounded"> Active
               </label>
             </div>
 
             <div class="flex items-center gap-2">
-              <select id="snd-ev-sel-${meta.key}" onchange="onEventSoundChanged('${meta.key}')" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded px-2 py-1.5 text-white text-xs">
+              <select id="snd-ev-sel-${meta.key}" onchange="onEventSoundChanged()" ${lockedForStaff ? 'disabled' : ''} class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded px-2 py-1.5 text-white text-xs">
                 ${buildSoundOptionsHtml(cur.sound)}
               </select>
               <button type="button" onclick="previewEventRowSound('${meta.key}')" class="px-2.5 py-1.5 bg-sky-700 hover:bg-sky-600 text-white font-semibold rounded shrink-0">▶ Test</button>
@@ -633,7 +694,7 @@
 
             <div class="flex items-center gap-2">
               <span class="text-[10px] text-slate-400">Volume:</span>
-              <input type="range" id="snd-ev-vol-${meta.key}" min="0" max="100" value="${vPct}" oninput="document.getElementById('snd-ev-vollbl-${meta.key}').textContent = this.value + '%'" class="flex-1">
+              <input type="range" id="snd-ev-vol-${meta.key}" min="0" max="100" value="${vPct}" ${lockedForStaff ? 'disabled' : ''} oninput="document.getElementById('snd-ev-vollbl-${meta.key}').textContent = this.value + '%'" class="flex-1">
               <span id="snd-ev-vollbl-${meta.key}" class="text-[10px] font-mono text-slate-300 w-9 text-right">${vPct}%</span>
             </div>
           </div>
@@ -646,10 +707,13 @@
     if (repoCount) repoCount.textContent = String(SOUND_REPO.length);
     if (repoList) {
       if (!SOUND_REPO.length) {
-        repoList.innerHTML = `<div class="p-4 text-center text-slate-500">No custom audio files uploaded yet. Upload .mp3 or .wav files above to build your repository.</div>`;
+        repoList.innerHTML = `<div class="p-4 text-center text-slate-500">No custom audio files uploaded to the shared repository yet.</div>`;
       } else {
         repoList.innerHTML = SOUND_REPO.map(item => {
           const kb = Math.max(1, Math.round((item.size_bytes || 0) / 1024));
+          const delBtn = CAN_MANAGE_GLOBAL
+            ? `<button type="button" onclick="deleteCustomRepoFile('${escapeHtml(item.filename)}')" class="px-2 py-1 bg-rose-950/80 hover:bg-rose-700 text-rose-300 rounded">🗑</button>`
+            : '';
           return `
             <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 hover:bg-slate-900/70">
               <div class="min-w-0 flex items-center gap-2">
@@ -659,7 +723,7 @@
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" onclick="previewCustomRepoFile('${escapeHtml(item.filename)}')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-sky-300 rounded border border-slate-700">▶ Play</button>
-                <button type="button" onclick="deleteCustomRepoFile('${escapeHtml(item.filename)}')" class="px-2 py-1 bg-rose-950/80 hover:bg-rose-700 text-rose-300 rounded">🗑</button>
+                ${delBtn}
               </div>
             </div>
           `;
@@ -720,7 +784,7 @@
       if (res.ok) {
         SOUND_REPO = Array.isArray(data.repository) ? data.repository : SOUND_REPO;
         renderSoundsModalBody();
-        showToast(`Uploaded ${(data.uploaded || []).length} sound file(s) to repository.`);
+        showToast(`Uploaded ${(data.uploaded || []).length} sound file(s) to shared repository.`);
       } else {
         showToast(data.detail || 'Sound upload failed.', true);
       }
@@ -736,13 +800,12 @@
   };
 
   window.deleteCustomRepoFile = async function (filename) {
-    if (!confirm(`Delete '${filename}' from your custom sound repository?`)) return;
+    if (!confirm(`Delete '${filename}' from the shared sound repository?`)) return;
     syncFormToLocalCfg();
     const res = await apiFetch(`/api/sounds/file/${encodeURIComponent(filename)}`, { method: 'DELETE' });
     const data = await res.json().catch(() => ({}));
     if (res.ok) {
-      SOUND_REPO = Array.isArray(data.repository) ? data.repository : [];
-      if (data.events) SOUND_CFG.events = data.events;
+      applyServerSoundResponse(data);
       renderSoundsModalBody();
       showToast(`Deleted ${filename}.`);
     } else {
@@ -770,6 +833,22 @@
     }
   }
 
+  function applyServerSoundResponse(data) {
+    if (!data || typeof data !== 'object') return;
+    CURRENT_SND_USER = String(data.username || CURRENT_SND_USER || '');
+    GLOBAL_OVERRIDE_ACTIVE = Boolean(data.global_override);
+    CAN_MANAGE_GLOBAL = Boolean(data.can_manage_global);
+    SOUND_CFG = {
+      master_enabled: Boolean(data.master_enabled),
+      master_volume: Number(data.master_volume ?? 0.85),
+      events: data.events || SOUND_CFG.events,
+    };
+    if (Array.isArray(data.repository)) {
+      SOUND_REPO = data.repository;
+    }
+    updateHeaderSoundBadge();
+  }
+
   window.saveSoundConfig = async function () {
     syncFormToLocalCfg();
     const btn = document.getElementById('btn-snd-save');
@@ -782,17 +861,61 @@
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        SOUND_CFG.master_enabled = Boolean(data.master_enabled);
-        SOUND_CFG.master_volume = Number(data.master_volume ?? 0.85);
-        if (data.events) SOUND_CFG.events = data.events;
-        updateHeaderSoundBadge();
-        showToast('Notification sound & LCARS voice settings saved!');
+        applyServerSoundResponse(data);
+        showToast(GLOBAL_OVERRIDE_ACTIVE
+          ? 'Personal preferences saved (currently overridden by Global Admin Override).'
+          : 'Your personal sound & volume settings saved!');
         closeModal('modal-sound-effects');
       } else {
         showToast(data.detail || 'Failed to save sound settings.', true);
       }
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = 'Save Sound Settings'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Save My Sound Settings'; }
+    }
+  };
+
+  window.saveGlobalSoundConfig = async function () {
+    syncFormToLocalCfg();
+    const overrideChk = document.getElementById('snd-global-override-chk');
+    const overrideEnabled = Boolean(overrideChk?.checked);
+    const btn = document.getElementById('btn-snd-save-global');
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving Global...'; }
+    try {
+      const res = await apiFetch('/api/sounds/global-config', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          master_enabled: SOUND_CFG.master_enabled,
+          master_volume: SOUND_CFG.master_volume,
+          global_override: overrideEnabled,
+          events: SOUND_CFG.events,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        applyServerSoundResponse(data);
+        renderSoundsModalBody();
+        showToast(overrideEnabled
+          ? 'Global Admin Override ENABLED — enforced across all staff!'
+          : 'Global defaults saved (staff personal overrides allowed).');
+      } else {
+        showToast(data.detail || 'Failed to save global settings.', true);
+      }
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Save Global Settings & Override'; }
+    }
+  };
+
+  window.resetAllStaffSounds = async function () {
+    if (!confirm('Reset all staff members back to the global default sound & volume settings?')) return;
+    const res = await apiFetch('/api/sounds/reset-all-users', { method: 'POST' });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      applyServerSoundResponse(data);
+      renderSoundsModalBody();
+      showToast(`Reset ${data.cleared_users || 0} user override(s) to global defaults.`);
+    } else {
+      showToast(data.detail || 'Failed to reset staff settings.', true);
     }
   };
 
@@ -801,13 +924,7 @@
       const res = await apiFetch('/api/sounds/config');
       if (!res.ok) return;
       const data = await res.json();
-      SOUND_CFG = {
-        master_enabled: Boolean(data.master_enabled),
-        master_volume: Number(data.master_volume ?? 0.85),
-        events: data.events || SOUND_CFG.events,
-      };
-      SOUND_REPO = Array.isArray(data.repository) ? data.repository : [];
-      updateHeaderSoundBadge();
+      applyServerSoundResponse(data);
     } catch (e) {}
   }
 
@@ -845,7 +962,6 @@
         return;
       }
 
-      // Check for newly downed (and unsilenced) websites
       const currentUnsilencedIds = new Set(unsilencedDown.map(s => Number(s.id)));
       const newlyDownSites = unsilencedDown.filter(s => !KNOWN_UNSILENCED_DOWN_IDS.has(Number(s.id)));
       KNOWN_UNSILENCED_DOWN_IDS = currentUnsilencedIds;
