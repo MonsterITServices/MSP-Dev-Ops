@@ -73,6 +73,10 @@ function playLiveChatFallbackChime() {
 }
 
 function playLiveChatChime(force = false) {
+  if (window.MONSTER_SOUNDS_ACTIVE && typeof window.playMonsterSound === 'function') {
+    if (force && !LC_SOUND_MUTED) window.playMonsterSound('livechat_reply', true);
+    return;
+  }
   if (LC_SOUND_MUTED && !force) return;
   try {
     if (!LC_NOTIFY_AUDIO) {
@@ -356,10 +360,27 @@ function updateLiveChatBadges() {
     const el = document.getElementById(id);
     if (!el) return;
     el.textContent = String(unread);
-    el.className = unread > 0
-      ? 'px-1.5 py-0.5 rounded bg-sky-400 text-slate-950 font-bold text-[10px] animate-pulse'
-      : 'px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]';
+    if (unread > 0) {
+      el.className = 'px-1.5 py-0.5 rounded-full bg-rose-500 text-white font-bold text-[10px] animate-pulse shadow';
+      if (el.parentElement && el.parentElement.tagName === 'BUTTON') {
+        el.parentElement.classList.add('ring-2', 'ring-rose-400');
+      }
+    } else {
+      el.className = 'px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]';
+      if (el.parentElement && el.parentElement.tagName === 'BUTTON') {
+        el.parentElement.classList.remove('ring-2', 'ring-rose-400');
+      }
+    }
   });
+
+  if (typeof window.updateSidebarToolsUnreadBadge === 'function') {
+    window.updateSidebarToolsUnreadBadge();
+  }
+
+  const waUnread = Number((typeof WA_STATE !== 'undefined' && WA_STATE.total_unread) || 0);
+  const totalUnread = unread + waUnread;
+  const brandTitle = (window.PORTAL_BRAND && window.PORTAL_BRAND.app_name) || 'Unified Operations Portal';
+  document.title = totalUnread > 0 ? `(${totalUnread}) ${brandTitle}` : brandTitle;
 }
 
 async function requestLiveChatDesktopNotify() {
@@ -436,7 +457,8 @@ async function pollLiveChatSync() {
       fireLiveChatNotification(latest);
       showToast(`🛟 Live Chat from ${latest.sender_name || 'Customer'}: ${snippet.slice(0, 70)}`);
 
-      if (LC_ACTIVE_SESSION_ID && newMsgs.some(m => String(m.session_id) === String(LC_ACTIVE_SESSION_ID))) {
+      const isLcOpen = drawer && !drawer.classList.contains('hidden');
+      if (isLcOpen && LC_ACTIVE_SESSION_ID && newMsgs.some(m => String(m.session_id) === String(LC_ACTIVE_SESSION_ID))) {
         await selectLiveChatSession(LC_ACTIVE_SESSION_ID, true);
       }
     }
@@ -452,6 +474,9 @@ function toggleLiveChatDrawer(sessionId = null) {
   const drawer = document.getElementById('livechat-drawer');
   const opening = drawer.classList.contains('hidden');
   drawer.classList.toggle('hidden', !opening);
+  if (!opening) {
+    LC_ACTIVE_SESSION_ID = null;
+  }
   updateLiveChatSoundButton();
   if (opening) {
     renderLiveChatList();

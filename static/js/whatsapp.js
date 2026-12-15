@@ -28,6 +28,10 @@ document.addEventListener('click', unlockWhatsAppAudio, { passive: true });
 document.addEventListener('keydown', unlockWhatsAppAudio, { passive: true });
 
 function playWhatsAppChime(force = false) {
+  if (window.MONSTER_SOUNDS_ACTIVE && typeof window.playMonsterSound === 'function') {
+    if (force && !WA_SOUND_MUTED) window.playMonsterSound('whatsapp_msg', true);
+    return;
+  }
   if (WA_SOUND_MUTED && !force) return;
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -75,6 +79,16 @@ function updateWhatsAppSoundButton() {
     : 'px-2 py-1 text-xs rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60';
 }
 
+window.updateSidebarToolsUnreadBadge = function () {
+  const waUnread = Number((typeof WA_STATE !== 'undefined' && WA_STATE.total_unread) || 0);
+  const lcUnread = Number((typeof LC_STATE !== 'undefined' && LC_STATE.total_unread) || 0);
+  const total = waUnread + lcUnread;
+  const toolsBadge = document.getElementById('nav-count-tools');
+  if (!toolsBadge) return;
+  toolsBadge.textContent = String(total);
+  toolsBadge.classList.toggle('hidden', total <= 0);
+};
+
 function updateWhatsAppBadges() {
   const unread = Number(WA_STATE.total_unread || 0);
   ['nav-count-whatsapp', 'hdr-count-whatsapp', 'fab-count-whatsapp'].forEach(id => {
@@ -83,14 +97,26 @@ function updateWhatsAppBadges() {
     el.textContent = unread > 0 ? String(unread) : (WA_STATE.configured ? '0' : 'Setup');
     if (unread > 0) {
       el.classList.remove('hidden');
-      el.className = 'px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold text-[10px] animate-pulse';
+      el.className = 'px-1.5 py-0.5 rounded-full bg-rose-500 text-white font-bold text-[10px] animate-pulse shadow';
+      if (el.parentElement && el.parentElement.tagName === 'BUTTON') {
+        el.parentElement.classList.add('ring-2', 'ring-rose-400');
+      }
     } else {
       el.className = 'px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]';
+      if (el.parentElement && el.parentElement.tagName === 'BUTTON') {
+        el.parentElement.classList.remove('ring-2', 'ring-rose-400');
+      }
     }
   });
 
+  if (typeof window.updateSidebarToolsUnreadBadge === 'function') {
+    window.updateSidebarToolsUnreadBadge();
+  }
+
+  const lcUnread = Number((typeof LC_STATE !== 'undefined' && LC_STATE.total_unread) || 0);
+  const totalUnread = unread + lcUnread;
   const brandTitle = (window.PORTAL_BRAND && window.PORTAL_BRAND.app_name) || 'Unified Operations Portal';
-  document.title = unread > 0 ? `(${unread}) ${brandTitle}` : brandTitle;
+  document.title = totalUnread > 0 ? `(${totalUnread}) ${brandTitle}` : brandTitle;
 }
 
 async function requestWhatsAppDesktopNotify() {
@@ -407,7 +433,8 @@ async function pollWhatsAppSync(_isInitial = false) {
       fireWhatsAppDesktopNotification(latestMsg);
       showToast(`💬 WhatsApp from ${latestMsg.sender_name || latestMsg.chat_id}: ${(latestMsg.body || '[Media]').slice(0, 70)}`);
 
-      if (WA_ACTIVE_CHAT_ID && newMsgs.some(m => String(m.chat_id) === String(WA_ACTIVE_CHAT_ID))) {
+      const isWaOpen = drawer && !drawer.classList.contains('hidden');
+      if (isWaOpen && WA_ACTIVE_CHAT_ID && newMsgs.some(m => String(m.chat_id) === String(WA_ACTIVE_CHAT_ID))) {
         await selectWhatsAppChat(WA_ACTIVE_CHAT_ID, true);
       }
     }
@@ -424,6 +451,10 @@ async function toggleWhatsAppDrawer(chatIdToOpen = null) {
   if (!drawer) return;
   const opening = drawer.classList.contains('hidden');
   drawer.classList.toggle('hidden', !opening);
+  if (!opening) {
+    WA_ACTIVE_CHAT_ID = null;
+    window.WA_ACTIVE_CHAT_ID = null;
+  }
   updateWhatsAppSoundButton();
   if (opening) {
     renderWhatsAppChatList();

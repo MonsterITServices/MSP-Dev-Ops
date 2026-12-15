@@ -26,6 +26,7 @@ body.role-staff button[onclick*="agentScript"] {
 /* (WhatsApp #wa-delete-chat-btn and Live Chat deleteLiveChatSession remain visible) */
 body.role-staff button[onclick*="deleteServer"],
 body.role-staff button[onclick*="deleteSite"],
+body.role-staff button[onclick*="deleteUptimeMonitor"],
 body.role-staff button[onclick*="deleteWhmcsLog"],
 body.role-staff button[onclick*="deleteWhmcsTicket"],
 body.role-staff button[onclick*="openLiveChatSettingsModal"],

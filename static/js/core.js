@@ -10,7 +10,7 @@ let SITES_CACHE = [];
 let PACKAGES_20I = [];
 let USERS_CACHE = [];
 
-const SECTION_KEYS = ['whmcs', 'servers', 'rustdesk', 'unifi', 'xcitium', 'sites', '20i', 'logs', 'svcstatus'];
+const SECTION_KEYS = ['whmcs', 'servers', 'rustdesk', 'unifi', 'xcitium', 'uptime', 'sites', '20i', 'logs', 'svcstatus'];
 const COLLAPSED_STORAGE_KEY = 'monster_ops_collapsed_v2';
 const WH_DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const WH_DAY_LABELS = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
@@ -303,6 +303,7 @@ async function loadDashboard() {
     loadUnifiOverview(),
     loadXcitiumOverview(),
     loadServiceStatus(),
+    loadUptimeOverview(),
     pollWhatsAppSync(true)
   ]);
   restoreCollapsedSections();
@@ -759,3 +760,56 @@ async function submitSettings(e) {
 }
 
 restoreCollapsedSections();
+
+const SIDEBAR_TOOLS_STORAGE_KEY = 'monster_ops_sidebar_tools_open_v1';
+
+function applySidebarToolsState(isOpen) {
+  const list = document.getElementById('sidebar-tools-list');
+  const chev = document.getElementById('chev-sidebar-tools');
+  if (!list || !chev) return;
+  list.classList.toggle('hidden', !isOpen);
+  chev.textContent = isOpen ? '▼' : '▶';
+}
+
+function toggleSidebarTools() {
+  const list = document.getElementById('sidebar-tools-list');
+  if (!list) return;
+  const nextOpen = list.classList.contains('hidden');
+  localStorage.setItem(SIDEBAR_TOOLS_STORAGE_KEY, nextOpen ? '1' : '0');
+  applySidebarToolsState(nextOpen);
+}
+
+function restoreSidebarToolsState() {
+  const isOpen = localStorage.getItem(SIDEBAR_TOOLS_STORAGE_KEY) === '1';
+  applySidebarToolsState(isOpen);
+}
+
+function toggleSettingsMenu(e) {
+  if (e) e.stopPropagation();
+  const menu = document.getElementById('hdr-settings-menu');
+  const btn = document.getElementById('hdr-settings-toggle');
+  if (!menu) return;
+  const opening = menu.classList.contains('hidden');
+  menu.classList.toggle('hidden', !opening);
+  if (btn) btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+}
+
+function closeSettingsMenu() {
+  const menu = document.getElementById('hdr-settings-menu');
+  const btn = document.getElementById('hdr-settings-toggle');
+  if (menu) menu.classList.add('hidden');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+document.addEventListener('click', (e) => {
+  const wrap = document.getElementById('hdr-settings-wrap');
+  if (wrap && !wrap.contains(e.target)) {
+    closeSettingsMenu();
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeSettingsMenu();
+});
+
+restoreSidebarToolsState();

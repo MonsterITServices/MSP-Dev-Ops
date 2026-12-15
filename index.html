@@ -108,6 +108,10 @@
           <span>🛡 Xcitium EDR</span>
           <span id="nav-count-xcitium" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">-</span>
         </a>
+        <a href="#sec-uptime" onclick="jumpToSection('uptime')" class="flex items-center justify-between px-2.5 py-2 rounded text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <span>🟢 Website Uptime</span>
+          <span id="nav-count-uptime" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">-</span>
+        </a>
         <a href="#sec-sites" onclick="jumpToSection('sites')" class="flex items-center justify-between px-2.5 py-2 rounded text-slate-300 hover:bg-slate-800/80 hover:text-white">
           <span>🌐 WordPress Fleet</span>
           <span id="nav-count-sites" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">0</span>
@@ -131,8 +135,16 @@
           <button onclick="setAllSections(true)" class="px-2 py-1.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 text-[11px]">Minimize All</button>
         </div>
 
-        <div class="px-2 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Tools</div>
-        <button onclick="toggleWhatsAppDrawer(); closeMobileSidebar();" class="w-full flex items-center justify-between px-2.5 py-2 rounded bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-600 hover:text-white font-semibold">
+        <div class="pt-4 pb-1">
+          <button type="button" onclick="toggleSidebarTools()" class="w-full flex items-center justify-between px-2 py-1.5 rounded text-[10px] font-semibold uppercase tracking-wider text-slate-400 hover:text-white hover:bg-slate-800/70 transition">
+            <span class="flex items-center gap-1.5">
+              <span id="chev-sidebar-tools" class="text-[9px] text-slate-500">▶</span>
+              <span>Tools</span>
+            </span>
+            <span class="flex items-center gap-1"><span id="nav-count-tools" class="hidden px-1.5 py-0.2 rounded-full bg-rose-500 text-white font-bold text-[9px] animate-pulse">0</span><span class="px-1.5 py-0.2 rounded bg-slate-800/80 text-slate-400 text-[9px] font-normal normal-case">7</span></span>
+          </button>
+          <div id="sidebar-tools-list" class="hidden space-y-1 mt-1">
+            <button onclick="toggleWhatsAppDrawer(); closeMobileSidebar();" class="w-full flex items-center justify-between px-2.5 py-2 rounded bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-600 hover:text-white font-semibold">
           <span>💬 Business WhatsApp</span>
           <span id="nav-count-whatsapp" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">0</span>
         </button>
@@ -155,6 +167,8 @@
         <a href="https://www.monster-it.co.uk/admin" target="_blank" class="block px-2.5 py-2 rounded text-slate-300 hover:bg-slate-800/80 hover:text-white">
           🔗 WHMCS Admin ↗
         </a>
+          </div>
+        </div>
       </nav>
 
       <div class="p-3 border-t border-slate-800 text-[11px] text-slate-400 space-y-2">
@@ -189,25 +203,43 @@
             <span>💬 WhatsApp</span>
             <span id="hdr-count-whatsapp" class="px-1.5 py-0.5 rounded bg-slate-900/70 text-emerald-200 text-[10px]">0</span>
           </button>
-	 <button onclick="toggleLiveChatDrawer()" class="px-3 py-2 text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white rounded shadow flex items-center gap-1.5">
+          <button onclick="toggleLiveChatDrawer()" class="px-3 py-2 text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white rounded shadow flex items-center gap-1.5">
             <span>🛟 Live Chat</span>
             <span id="hdr-count-livechat" class="px-1.5 py-0.5 rounded bg-slate-900/70 text-sky-200 text-[10px]">0</span>
-         </button>
+          </button>
           <button onclick="pollNow()" id="btn-refresh" class="px-3 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700">
             ↻ Refresh All
           </button>
-          <button onclick="openModal('modal-site')" class="px-3 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded">
-            + Add WP Site
-          </button>
-          <button onclick="openAddServerModal()" class="px-3 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded">
-            + Add Server
-          </button>
-          <button onclick="openUsersModal()" class="px-3 py-2 text-xs font-semibold bg-emerald-700 hover:bg-emerald-600 text-white rounded">
-            👥 Users & 2FA
-          </button>
-          <button onclick="openModal('modal-settings')" class="px-3 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 rounded border border-slate-700">
-            ⚙ Settings
-          </button>
+
+          <!-- SETTINGS DROPDOWN MENU -->
+          <div id="hdr-settings-wrap" class="relative">
+            <button type="button" id="hdr-settings-toggle" onclick="toggleSettingsMenu(event)" aria-expanded="false" class="px-3 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700 flex items-center gap-1.5">
+              <span>⚙ Settings</span>
+              <span id="hdr-settings-chev" class="text-[10px] text-slate-400">▼</span>
+            </button>
+            <div id="hdr-settings-menu" class="hidden absolute right-0 mt-2 w-60 bg-[#151921] border border-slate-700 rounded-lg shadow-2xl py-1.5 z-50 text-xs">
+              <button type="button" id="btn-sound-effects" onclick="closeSettingsMenu(); window.openSoundsModal();" class="w-full text-left px-3.5 py-2 text-emerald-300 hover:bg-slate-800 flex items-center justify-between font-medium">
+                <span>🔊 Sounds</span>
+              </button>
+              <div class="border-t border-slate-800 my-1"></div>
+              <button type="button" onclick="closeSettingsMenu(); openModal('modal-site');" class="w-full text-left px-3.5 py-2 text-blue-300 hover:bg-slate-800 font-medium">
+                + Add WP Site
+              </button>
+              <button type="button" onclick="closeSettingsMenu(); openAddServerModal();" class="w-full text-left px-3.5 py-2 text-indigo-300 hover:bg-slate-800 font-medium">
+                + Add Server
+              </button>
+              <div class="border-t border-slate-800 my-1"></div>
+              <button type="button" onclick="closeSettingsMenu(); openUsersModal();" class="w-full text-left px-3.5 py-2 text-emerald-300 hover:bg-slate-800 font-medium">
+                👥 Users &amp; 2FA
+              </button>
+              <button type="button" id="hdr-btn-branding" onclick="closeSettingsMenu(); openBrandingModal();" class="w-full text-left px-3.5 py-2 text-fuchsia-300 hover:bg-slate-800 font-medium">
+                🎨 Branding
+              </button>
+              <button type="button" onclick="closeSettingsMenu(); openModal('modal-settings');" class="w-full text-left px-3.5 py-2 text-slate-200 hover:bg-slate-800 font-medium">
+                ⚙ Integrations &amp; API Keys
+              </button>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -322,6 +354,31 @@
         </div>
         <div id="body-xcitium">
           <div id="xcitium-container"></div>
+        </div>
+      </section>
+
+      <!-- 2E. CONTINUOUS WEBSITE UPTIME & ORIGIN MONITOR -->
+      <section id="sec-uptime" class="mb-6 scroll-mt-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <button onclick="toggleSection('uptime')" class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-300 hover:text-white">
+            <span id="chev-uptime" class="text-xs text-slate-500">▼</span>
+            <span>Website Uptime &amp; Origin Monitor (Continuous Ping &amp; Alerts)</span>
+            <span id="uptime-summary" class="text-[11px] font-normal normal-case text-emerald-400"></span>
+          </button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="upflt-all" onclick="setUptimeStatusFilter('all')" class="px-2.5 py-1 text-xs rounded bg-emerald-600 text-white font-semibold">All</button>
+            <button id="upflt-down" onclick="setUptimeStatusFilter('down')" class="px-2.5 py-1 text-xs rounded bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800">Down</button>
+            <button id="upflt-up" onclick="setUptimeStatusFilter('up')" class="px-2.5 py-1 text-xs rounded bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800">Up</button>
+            <input id="uptime-filter" oninput="renderUptimeView()" placeholder="Filter website or IP..." class="bg-slate-900 border border-slate-700 rounded px-3 py-1 text-xs text-white">
+            <button type="button" id="btn-uptime-lcars-toggle" onclick="toggleLcarsVoiceEnabled(this.textContent.includes('Off'))" class="px-2.5 py-1 text-xs font-semibold bg-amber-950/80 hover:bg-amber-800/80 text-amber-200 rounded border border-amber-700/60">🖖 LCARS Voice: On</button>
+            <button type="button" onclick="testStarTrekVoice()" title="Test Star Trek computer voice alert" class="px-2.5 py-1 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 rounded border border-slate-700">▶ Test Voice</button>
+            <button type="button" onclick="importWpSitesToUptime()" class="px-2.5 py-1 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 rounded border border-slate-700">⚡ Import WP Sites</button>
+            <button type="button" id="btn-check-uptime-all" onclick="checkUptimeMonitorNow()" class="px-2.5 py-1 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700">↻ Check All Now</button>
+            <button type="button" onclick="openUptimeModal()" class="px-3 py-1 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded">+ Add Website</button>
+          </div>
+        </div>
+        <div id="body-uptime">
+          <div id="uptime-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
         </div>
       </section>
 
@@ -1311,7 +1368,7 @@
 
   <div id="toast" class="fixed bottom-5 right-5 hidden px-4 py-3 rounded shadow-lg text-sm font-medium z-50"></div>
 
-  <script src="/static/js/core.js?v=10"></script>
+  <script src="/static/js/core.js?v=11"></script>
   <script src="/static/js/working-hours.js?v=1"></script>
   <script src="/static/js/servers.js?v=3"></script>
   <script src="/static/js/wordpress.js?v=3"></script>
@@ -1322,8 +1379,8 @@
   <script src="/static/js/email.js?v=2"></script>
   <script src="/static/js/xcitium.js?v=8"></script>
   <script src="/static/js/service_status.js?v=2"></script>
-  <script src="/static/js/whatsapp.js?v=9"></script>
-  <script src="/static/js/livechat.js?v=6"></script>
+  <script src="/static/js/whatsapp.js?v=10"></script>
+  <script src="/static/js/livechat.js?v=7"></script>
   <script>
     loadDashboard();
     setInterval(() => {
@@ -1338,5 +1395,7 @@
   <script src="/static/js/branding.js?v=1"></script>
   <script src="/static/js/whmcs-layout.js?v=2"></script>
   <script src="/static/js/unifi-reports.js?v=4"></script>
+  <script src="/static/js/uptime-monitor.js?v=3"></script>
+  <script src="/static/js/sounds-manager.js?v=5"></script>
 </body>
 </html>
