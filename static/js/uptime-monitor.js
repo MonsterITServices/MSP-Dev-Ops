@@ -1,4 +1,4 @@
-let UPTIME_DATA = { monitors: [], incidents: [], stats: { total: 0, up: 0, down: 0 } };
+let UPTIME_DATA = { monitors: [], incidents: [], heartbeat_secret: '', stats: { total: 0, up: 0, down: 0 } };
 let UPTIME_STATUS_FILTER = 'all';
 
 async function loadUptimeOverview() {
@@ -123,21 +123,28 @@ function renderUptimeView() {
   grid.innerHTML = list.map(m => {
     const isDown = m.current_status === 'down';
     const isUp = m.current_status === 'up';
+    const isHeartbeat = m.check_mode === 'heartbeat';
     const borderCls = isDown ? 'border-rose-600/80 bg-rose-950/10' : 'border-slate-800';
     const statusBadge = isDown
       ? `<span class="px-2 py-0.5 rounded bg-rose-600 text-white font-bold text-[10px] animate-pulse">● DOWN</span>`
       : (isUp
         ? `<span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-700/60 font-semibold text-[10px]">● UP</span>`
-        : `<span class="px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700/60 text-[10px]">● Checking</span>`);
+        : `<span class="px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700/60 text-[10px]">● ${isHeartbeat ? 'Awaiting Beat' : 'Checking'}</span>`);
 
-    const modeTag = m.origin_ip
-      ? `<span class="px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800/60 text-[10px] font-mono" title="Direct origin check bypassing CDN">Origin ${escapeHtml(m.origin_ip)}</span>`
-      : `<span class="px-1.5 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800 text-[10px]">${escapeHtml((m.check_mode || 'http').toUpperCase())} • ${Number(m.interval_sec || 60)}s</span>`;
+    const modeTag = isHeartbeat
+      ? `<span class="px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800/60 text-[10px] font-mono" title="Site pushes heartbeat via WP plugin">💓 WP Push • ${Number(m.interval_sec || 60)}s</span>`
+      : (m.origin_ip
+        ? `<span class="px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800/60 text-[10px] font-mono" title="Direct origin check bypassing CDN">Origin ${escapeHtml(m.origin_ip)}</span>`
+        : `<span class="px-1.5 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800 text-[10px]">${escapeHtml((m.check_mode || 'http').toUpperCase())} • ${Number(m.interval_sec || 60)}s</span>`);
 
     const lastStr = m.last_check_ts ? new Date(m.last_check_ts * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '-';
     const sslHtml = (m.ssl_days_left !== null && m.ssl_days_left !== undefined)
       ? `<span class="${m.ssl_days_left <= 14 ? 'text-amber-400 font-bold' : 'text-slate-400'}">SSL: ${Number(m.ssl_days_left)}d</span>`
       : '';
+
+    const metricLabel = isHeartbeat
+      ? `<span>Beat: <strong class="${isDown ? 'text-rose-400' : 'text-cyan-300'}">${escapeHtml(m.heartbeat_info || 'Waiting')}</strong></span>`
+      : `<span>Ping: <strong class="${isDown ? 'text-rose-400' : 'text-slate-200'}">${Number(m.last_latency_ms || 0)}ms</strong></span>`;
 
     return `
       <div class="card p-3.5 flex flex-col justify-between gap-2.5 text-xs border ${borderCls}">
@@ -151,7 +158,7 @@ function renderUptimeView() {
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 font-mono">
-            <span>Ping: <strong class="${isDown ? 'text-rose-400' : 'text-slate-200'}">${Number(m.last_latency_ms || 0)}ms</strong></span>
+            ${metricLabel}
             <span>24h: <strong class="${m.uptime_24h_pct >= 99.5 ? 'text-emerald-400' : 'text-amber-400'}">${escapeHtml(String(m.uptime_24h_pct))}%</strong></span>
             ${sslHtml}
             ${modeTag}
@@ -170,7 +177,7 @@ function renderUptimeView() {
         ` : ''}
 
         <div class="pt-2 border-t border-slate-800 flex items-center justify-between gap-2 text-[11px]">
-          <span class="text-slate-500 font-mono">Checked: ${escapeHtml(lastStr)}</span>
+          <span class="text-slate-500 font-mono">${isHeartbeat ? 'Last beat' : 'Checked'}: ${escapeHtml(lastStr)}</span>
           <div class="flex items-center gap-1.5 shrink-0">
             ${isDown && !m.is_silenced ? `<button type="button" onclick="silenceUptimeSite(${Number(m.id)}, 0)" title="Silence down voice/sound alert until site recovers" class="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold">🔇 Silence</button>` : ''}
             <button type="button" onclick="checkUptimeMonitorNow(${Number(m.id)})" title="Check right now" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">↻</button>
@@ -182,6 +189,20 @@ function renderUptimeView() {
     `;
   }).join('');
 }
+
+window.toggleUptimeModeFields = function () {
+  const mode = document.getElementById('up-mode')?.value || 'both';
+  const hbBox = document.getElementById('up-heartbeat-box');
+  if (hbBox) {
+    hbBox.classList.toggle('hidden', mode !== 'heartbeat');
+  }
+};
+
+window.copyHeartbeatSecret = function () {
+  const el = document.getElementById('up-hb-secret');
+  if (!el || !el.value) return;
+  navigator.clipboard?.writeText(el.value).then(() => showToast('Heartbeat secret copied.'));
+};
 
 function ensureUptimeModalDom() {
   if (document.getElementById('modal-uptime')) return;
@@ -217,11 +238,30 @@ function ensureUptimeModalDom() {
             </div>
             <div>
               <label class="block text-slate-400 mb-1">Probe Method</label>
-              <select id="up-mode" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white">
+              <select id="up-mode" onchange="toggleUptimeModeFields()" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white">
                 <option value="both" selected>TCP Port Ping + HTTPS Origin Check</option>
                 <option value="http">HTTPS Origin Check Only</option>
                 <option value="tcp">TCP Port Ping Only</option>
+                <option value="heartbeat">💓 Push Heartbeat (WP Plugin)</option>
               </select>
+            </div>
+          </div>
+
+          <div id="up-heartbeat-box" class="hidden bg-cyan-950/30 border border-cyan-800/60 rounded p-2.5 space-y-2">
+            <div class="text-[11px] text-cyan-300 font-semibold">WordPress Plugin Push Heartbeat Config</div>
+            <div class="text-[10px] text-slate-300">
+              In WP Admin → <strong>Settings → Grafana Bridge</strong>, enable Push Heartbeat and paste these values:
+            </div>
+            <div>
+              <label class="block text-slate-400 text-[10px] mb-0.5">Heartbeat Endpoint URL</label>
+              <input id="up-hb-url" readonly class="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-emerald-400 font-mono text-[11px] select-all">
+            </div>
+            <div>
+              <label class="block text-slate-400 text-[10px] mb-0.5">Heartbeat Secret</label>
+              <div class="flex gap-1.5">
+                <input id="up-hb-secret" readonly class="flex-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-amber-300 font-mono text-[11px] select-all">
+                <button type="button" onclick="copyHeartbeatSecret()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700 text-[11px]">Copy</button>
+              </div>
             </div>
           </div>
 
@@ -280,6 +320,11 @@ window.openUptimeModal = function (monitorId = null) {
   document.getElementById('up-edit-id').value = monitorId ? String(monitorId) : '';
   document.getElementById('up-modal-title').textContent = monitorId ? '✎ Edit Website Uptime Monitor' : '🟢 Add Website Uptime Monitor';
 
+  const hbUrlEl = document.getElementById('up-hb-url');
+  const hbSecEl = document.getElementById('up-hb-secret');
+  if (hbUrlEl) hbUrlEl.value = `${window.location.origin}/api/heartbeat`;
+  if (hbSecEl) hbSecEl.value = UPTIME_DATA.heartbeat_secret || '';
+
   if (monitorId) {
     const m = (UPTIME_DATA.monitors || []).find(x => Number(x.id) === Number(monitorId));
     if (m) {
@@ -313,6 +358,7 @@ window.openUptimeModal = function (monitorId = null) {
     document.getElementById('up-wa-to').value = '';
   }
 
+  toggleUptimeModeFields();
   openModal('modal-uptime');
 };
 
@@ -349,7 +395,7 @@ window.submitUptimeMonitor = async function (e) {
     const data = await res.json().catch(() => ({}));
     if (res.ok) {
       closeModal('modal-uptime');
-      showToast(editId ? 'Website monitor updated.' : 'Website monitor added and probed.');
+      showToast(editId ? 'Website monitor updated.' : 'Website monitor added.');
       await loadUptimeOverview();
     } else {
       showToast(data.detail || 'Failed to save monitor.', true);

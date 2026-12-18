@@ -1,8 +1,12 @@
 import os
 import re
 import ssl
+import hmac
+import json
 import time
 import socket
+import hashlib
+import secrets
 import asyncio
 import smtplib
 from email.message import EmailMessage
@@ -21,7 +25,7 @@ class UptimeMonitorPayload(BaseModel):
     name: str
     url: str
     origin_ip: str = ""
-    check_mode: str = "http"          # http | tcp | both
+    check_mode: str = "http"          # http | tcp | both | heartbeat
     tcp_port: int = 443
     interval_sec: int = 60            # 30, 60, 120, 300
     timeout_sec: int = 12
@@ -44,6 +48,14 @@ def _normalize_url(raw: str) -> str:
     if not parsed.hostname:
         raise HTTPException(status_code=400, detail="Invalid website URL.")
     return u
+
+
+def _canonical_host(url: str) -> str:
+    try:
+        host = (urlparse(url).hostname or "").lower().strip()
+        return host[4:] if host.startswith("www.") else host
+    except Exception:
+        return ""
 
 
 def _append_cache_buster(url: str) -> str:
@@ -163,6 +175,19 @@ async def _run_single_probe(mon: Dict[str, Any]) -> Dict[str, Any]:
     keyword = str(mon.get("expected_keyword") or "")
     verify_ssl = bool(mon.get("verify_ssl", 1))
 
+    if mode == "heartbeat":
+        now_ts = int(time.time())
+        last_hb = int(mon.get("last_heartbeat_ts") or 0)
+        interval = max(30, int(mon.get("interval_sec") or 60))
+        grace = interval + 30
+        if last_hb <= 0:
+            return {"ok": False, "latency_ms": 0, "http_code": None, "note": "Awaiting first WP heartbeat...", "ssl_days": None}
+        age = max(0, now_ts - last_hb)
+        if age <= grace:
+            info = str(mon.get("heartbeat_info") or "WP Heartbeat OK")
+            return {"ok": True, "latency_ms": 1, "http_code": 200, "note": f"{info} ({age}s ago)", "ssl_days": None}
+        return {"ok": False, "latency_ms": 0, "http_code": None, "note": f"No WP heartbeat for {age}s (limit {grace}s)", "ssl_days": None}
+
     tcp_target = origin_ip or hostname
     ssl_days = None
 
@@ -241,13 +266,36 @@ def register_uptime(app, get_db, require_session):
                     reason TEXT DEFAULT ''
                 )
             """)
-            try:
-                conn.execute("ALTER TABLE uptime_monitors ADD COLUMN silenced_until INTEGER DEFAULT 0")
-            except Exception:
-                pass
+            for col_def in (
+                "silenced_until INTEGER DEFAULT 0",
+                "last_heartbeat_ts INTEGER DEFAULT 0",
+                "heartbeat_info TEXT DEFAULT ''",
+            ):
+                try:
+                    conn.execute(f"ALTER TABLE uptime_monitors ADD COLUMN {col_def}")
+                except Exception:
+                    pass
+
+            tables = {r["name"] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+            if "settings" in tables:
+                row = conn.execute("SELECT value FROM settings WHERE key='heartbeat_secret'").fetchone()
+                if not row or not (row["value"] or "").strip():
+                    conn.execute(
+                        "INSERT OR REPLACE INTO settings (key, value) VALUES ('heartbeat_secret', ?)",
+                        (secrets.token_hex(32),),
+                    )
             conn.commit()
         finally:
             conn.close()
+
+    def _get_heartbeat_secret(conn) -> str:
+        row = conn.execute("SELECT value FROM settings WHERE key='heartbeat_secret'").fetchone()
+        if row and (row["value"] or "").strip():
+            return str(row["value"]).strip()
+        new_secret = secrets.token_hex(32)
+        conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('heartbeat_secret', ?)", (new_secret,))
+        conn.commit()
+        return new_secret
 
     _ensure_tables()
 
@@ -284,8 +332,8 @@ def register_uptime(app, get_db, require_session):
 
             # 1. Discord / Teams Webhook from settings
             if mon.get("alert_webhook") and "settings" in tables:
-                srow = conn.execute("SELECT * FROM settings WHERE id=1").fetchone()
-                webhook_url = (dict(srow).get("alert_webhook_url") or "").strip() if srow else ""
+                srow = conn.execute("SELECT value FROM settings WHERE key='alert_webhook_url'").fetchone()
+                webhook_url = (srow["value"] or "").strip() if srow else ""
                 if webhook_url.startswith(("http://", "https://")):
                     try:
                         async with httpx.AsyncClient(timeout=10.0) as client:
@@ -364,6 +412,111 @@ def register_uptime(app, get_db, require_session):
             _mon_locks[mon_id] = lk
         return lk
 
+    async def _record_probe_result(mon_id: int, res: Dict[str, Any], hb_ts: Optional[int] = None, hb_info: Optional[str] = None):
+        now_ts = int(time.time())
+        trigger_down = False
+        trigger_up = False
+        outage_duration = 0
+        latest_mon: Optional[Dict[str, Any]] = None
+
+        conn = get_db()
+        try:
+            cur_row = conn.execute("SELECT * FROM uptime_monitors WHERE id=?", (mon_id,)).fetchone()
+            if not cur_row:
+                return
+            latest_mon = dict(cur_row)
+            prev_status = str(latest_mon.get("current_status") or "pending")
+            prev_fails = int(latest_mon.get("consecutive_failures") or 0)
+            threshold = max(1, int(latest_mon.get("fail_threshold") or 2))
+
+            if res["ok"]:
+                new_fails = 0
+                new_status = "up"
+                last_error = ""
+                last_down_ts = int(latest_mon.get("last_down_ts") or 0)
+                if prev_status == "down":
+                    trigger_up = True
+                    outage_duration = max(0, now_ts - last_down_ts) if last_down_ts > 0 else 0
+            else:
+                new_fails = prev_fails + 1
+                last_error = res["note"]
+                last_down_ts = int(latest_mon.get("last_down_ts") or 0)
+                if new_fails >= threshold:
+                    new_status = "down"
+                    if prev_status != "down":
+                        trigger_down = True
+                        last_down_ts = now_ts
+                else:
+                    new_status = prev_status if prev_status in ("up", "down") else "degraded"
+
+            conn.execute(
+                """INSERT INTO uptime_checks (monitor_id, ts, ok, latency_ms, http_code, note)
+                   VALUES (?, ?, ?, ?, ?, ?)""",
+                (mon_id, now_ts, 1 if res["ok"] else 0, res["latency_ms"], res["http_code"], res["note"]),
+            )
+            conn.execute("DELETE FROM uptime_checks WHERE ts < ?", (now_ts - 7 * 86400,))
+
+            if res.get("ssl_days") is not None:
+                conn.execute(
+                    """UPDATE uptime_monitors
+                       SET current_status=?, consecutive_failures=?, last_check_ts=?,
+                           last_latency_ms=?, last_http_code=?, last_error=?, last_down_ts=?,
+                           ssl_days_left=?, last_ssl_check_ts=?
+                       WHERE id=?""",
+                    (
+                        new_status, new_fails, now_ts,
+                        res["latency_ms"], res["http_code"], last_error, last_down_ts,
+                        res["ssl_days"], now_ts, mon_id,
+                    ),
+                )
+            else:
+                conn.execute(
+                    """UPDATE uptime_monitors
+                       SET current_status=?, consecutive_failures=?, last_check_ts=?,
+                           last_latency_ms=?, last_http_code=?, last_error=?, last_down_ts=?
+                       WHERE id=?""",
+                    (
+                        new_status, new_fails, now_ts,
+                        res["latency_ms"], res["http_code"], last_error, last_down_ts, mon_id,
+                    ),
+                )
+
+            if hb_ts is not None:
+                conn.execute(
+                    "UPDATE uptime_monitors SET last_heartbeat_ts=?, heartbeat_info=? WHERE id=?",
+                    (hb_ts, hb_info or "", mon_id),
+                )
+
+            if trigger_up:
+                conn.execute("UPDATE uptime_monitors SET silenced_until=0 WHERE id=?", (mon_id,))
+
+            if trigger_down:
+                conn.execute(
+                    """INSERT INTO uptime_incidents (monitor_id, monitor_name, url, started_at, reason)
+                       VALUES (?, ?, ?, ?, ?)""",
+                    (mon_id, latest_mon["name"], latest_mon["url"], now_ts, res["note"]),
+                )
+            elif trigger_up:
+                open_inc = conn.execute(
+                    "SELECT id, started_at FROM uptime_incidents WHERE monitor_id=? AND resolved_at IS NULL ORDER BY id DESC LIMIT 1",
+                    (mon_id,),
+                ).fetchone()
+                if open_inc:
+                    dur = max(0, now_ts - int(open_inc["started_at"] or now_ts))
+                    conn.execute(
+                        "UPDATE uptime_incidents SET resolved_at=?, duration_sec=? WHERE id=?",
+                        (now_ts, dur, open_inc["id"]),
+                    )
+            conn.commit()
+        finally:
+            conn.close()
+
+        if latest_mon:
+            if trigger_down:
+                await _dispatch_outage_alerts(latest_mon, True, res["note"], 0)
+            elif trigger_up:
+                await _dispatch_outage_alerts(latest_mon, False, "", outage_duration)
+
     async def _evaluate_monitor(mon: Dict[str, Any]):
         mon_id = int(mon["id"])
         async with _get_mon_lock(mon_id):
@@ -375,104 +528,8 @@ def register_uptime(app, get_db, require_session):
             if not pre_row:
                 return
             fresh_mon = dict(pre_row)
-
             res = await _run_single_probe(fresh_mon)
-            now_ts = int(time.time())
-
-            conn = get_db()
-            try:
-                cur_row = conn.execute("SELECT * FROM uptime_monitors WHERE id=?", (mon_id,)).fetchone()
-                if not cur_row:
-                    return
-                latest_mon = dict(cur_row)
-                prev_status = str(latest_mon.get("current_status") or "pending")
-                prev_fails = int(latest_mon.get("consecutive_failures") or 0)
-                threshold = max(1, int(latest_mon.get("fail_threshold") or 2))
-
-                trigger_down = False
-                trigger_up = False
-                outage_duration = 0
-
-                if res["ok"]:
-                    new_fails = 0
-                    new_status = "up"
-                    last_error = ""
-                    last_down_ts = int(latest_mon.get("last_down_ts") or 0)
-                    if prev_status == "down":
-                        trigger_up = True
-                        outage_duration = max(0, now_ts - last_down_ts) if last_down_ts > 0 else 0
-                else:
-                    new_fails = prev_fails + 1
-                    last_error = res["note"]
-                    last_down_ts = int(latest_mon.get("last_down_ts") or 0)
-                    if new_fails >= threshold:
-                        new_status = "down"
-                        if prev_status != "down":
-                            trigger_down = True
-                            last_down_ts = now_ts
-                    else:
-                        new_status = prev_status if prev_status in ("up", "down") else "degraded"
-
-                conn.execute(
-                    """INSERT INTO uptime_checks (monitor_id, ts, ok, latency_ms, http_code, note)
-                       VALUES (?, ?, ?, ?, ?, ?)""",
-                    (mon_id, now_ts, 1 if res["ok"] else 0, res["latency_ms"], res["http_code"], res["note"]),
-                )
-                conn.execute("DELETE FROM uptime_checks WHERE ts < ?", (now_ts - 7 * 86400,))
-
-                if res["ssl_days"] is not None:
-                    conn.execute(
-                        """UPDATE uptime_monitors
-                           SET current_status=?, consecutive_failures=?, last_check_ts=?,
-                               last_latency_ms=?, last_http_code=?, last_error=?, last_down_ts=?,
-                               ssl_days_left=?, last_ssl_check_ts=?
-                           WHERE id=?""",
-                        (
-                            new_status, new_fails, now_ts,
-                            res["latency_ms"], res["http_code"], last_error, last_down_ts,
-                            res["ssl_days"], now_ts, mon_id,
-                        ),
-                    )
-                else:
-                    conn.execute(
-                        """UPDATE uptime_monitors
-                           SET current_status=?, consecutive_failures=?, last_check_ts=?,
-                               last_latency_ms=?, last_http_code=?, last_error=?, last_down_ts=?
-                           WHERE id=?""",
-                        (
-                            new_status, new_fails, now_ts,
-                            res["latency_ms"], res["http_code"], last_error, last_down_ts, mon_id,
-                        ),
-                    )
-
-                if trigger_up:
-                    conn.execute("UPDATE uptime_monitors SET silenced_until=0 WHERE id=?", (mon_id,))
-
-                if trigger_down:
-                    conn.execute(
-                        """INSERT INTO uptime_incidents (monitor_id, monitor_name, url, started_at, reason)
-                           VALUES (?, ?, ?, ?, ?)""",
-                        (mon_id, latest_mon["name"], latest_mon["url"], now_ts, res["note"]),
-                    )
-                elif trigger_up:
-                    open_inc = conn.execute(
-                        "SELECT id, started_at FROM uptime_incidents WHERE monitor_id=? AND resolved_at IS NULL ORDER BY id DESC LIMIT 1",
-                        (mon_id,),
-                    ).fetchone()
-                    if open_inc:
-                        dur = max(0, now_ts - int(open_inc["started_at"] or now_ts))
-                        conn.execute(
-                            "UPDATE uptime_incidents SET resolved_at=?, duration_sec=? WHERE id=?",
-                            (now_ts, dur, open_inc["id"]),
-                        )
-                conn.commit()
-            finally:
-                conn.close()
-
-            if trigger_down:
-                await _dispatch_outage_alerts(latest_mon, True, res["note"], 0)
-            elif trigger_up:
-                await _dispatch_outage_alerts(latest_mon, False, "", outage_duration)
+            await _record_probe_result(mon_id, res)
 
     async def _uptime_scheduler_loop():
         await asyncio.sleep(5)
@@ -494,9 +551,16 @@ def register_uptime(app, get_db, require_session):
                     due = []
                     for r in rows:
                         d = dict(r)
+                        mode = str(d.get("check_mode") or "http").lower()
                         interval = max(20, int(d.get("interval_sec") or 60))
                         last_chk = int(d.get("last_check_ts") or 0)
-                        if (now_ts - last_chk) >= interval:
+                        if mode == "heartbeat":
+                            # Don't alert before the first heartbeat has ever been received
+                            if int(d.get("last_heartbeat_ts") or 0) <= 0:
+                                continue
+                            if (now_ts - last_chk) >= interval:
+                                due.append(d)
+                        elif (now_ts - last_chk) >= interval:
                             due.append(d)
                 finally:
                     conn.close()
@@ -510,6 +574,84 @@ def register_uptime(app, get_db, require_session):
     @router.on_event("startup")
     async def _start_uptime_loop():
         asyncio.create_task(_uptime_scheduler_loop())
+
+    @router.post("/api/heartbeat")
+    async def receive_wp_heartbeat(request: Request):
+        raw_body = await request.body()
+        if not raw_body or len(raw_body) > 65536:
+            raise HTTPException(status_code=400, detail="Invalid payload size.")
+
+        conn = get_db()
+        try:
+            secret = _get_heartbeat_secret(conn)
+        finally:
+            conn.close()
+
+        provided_sig = (request.headers.get("x-monster-signature") or "").strip()
+        expected_sig = hmac.new(secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
+        if not provided_sig or not hmac.compare_digest(expected_sig, provided_sig):
+            raise HTTPException(status_code=401, detail="Invalid heartbeat signature.")
+
+        try:
+            data = json.loads(raw_body.decode("utf-8"))
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid JSON payload.")
+
+        site_url = str(data.get("site_url") or "").strip().rstrip("/")
+        if not site_url:
+            raise HTTPException(status_code=400, detail="Missing site_url.")
+
+        now_ts = int(time.time())
+        ts = int(data.get("timestamp") or 0)
+        if abs(now_ts - ts) > 300:
+            raise HTTPException(status_code=401, detail="Timestamp out of range (clock skew > 5m).")
+
+        db_ok = bool(data.get("db_ok", True))
+        wp_ver = str(data.get("wp_version") or "")
+        php_ver = str(data.get("php_version") or "")
+        hb_info = f"WP {wp_ver} / PHP {php_ver}".strip(" /") or "WP Heartbeat OK"
+
+        norm_in = site_url.lower()
+        host_in = _canonical_host(site_url)
+
+        conn = get_db()
+        try:
+            rows = conn.execute(
+                "SELECT * FROM uptime_monitors WHERE enabled=1 AND check_mode='heartbeat'"
+            ).fetchall()
+            matched = None
+            for r in rows:
+                d = dict(r)
+                if str(d.get("url") or "").strip().rstrip("/").lower() == norm_in:
+                    matched = d
+                    break
+            if matched is None and host_in:
+                for r in rows:
+                    d = dict(r)
+                    if _canonical_host(str(d.get("url") or "")) == host_in:
+                        matched = d
+                        break
+        finally:
+            conn.close()
+
+        if matched is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"No active Push Heartbeat monitor found for {site_url}. Edit the monitor and set Probe Method to Push Heartbeat.",
+            )
+
+        mon_id = int(matched["id"])
+        res = {
+            "ok": db_ok,
+            "latency_ms": 1,
+            "http_code": 200 if db_ok else 500,
+            "note": f"Heartbeat OK ({hb_info})" if db_ok else f"Heartbeat DB check failed ({hb_info})",
+            "ssl_days": None,
+        }
+        async with _get_mon_lock(mon_id):
+            await _record_probe_result(mon_id, res, hb_ts=now_ts, hb_info=hb_info)
+
+        return {"ok": True, "monitor_id": mon_id, "status": "up" if db_ok else "down"}
 
     @router.get("/api/uptime/overview")
     async def get_uptime_overview(sess: Dict = Depends(require_session)):
@@ -532,7 +674,6 @@ def register_uptime(app, get_db, require_session):
                 m["uptime_24h_pct"] = round((ok_c / total_c) * 100.0, 2) if total_c > 0 else 100.0
                 ok_lats = [int(c["latency_ms"]) for c in checks if c["ok"] and c["latency_ms"]]
                 m["avg_latency_ms"] = int(round(sum(ok_lats) / len(ok_lats))) if ok_lats else int(m.get("last_latency_ms") or 0)
-                # Downsample to max 48 bars for sparkline
                 if len(checks) > 48:
                     step = len(checks) / 48.0
                     sampled = [checks[int(i * step)] for i in range(48)]
@@ -553,9 +694,11 @@ def register_uptime(app, get_db, require_session):
             up_cnt = sum(1 for m in mons if m.get("current_status") == "up")
             down_cnt = sum(1 for m in mons if m.get("current_status") == "down")
             down_unsilenced = sum(1 for m in mons if m.get("current_status") == "down" and not m.get("is_silenced"))
+            hb_secret = _get_heartbeat_secret(conn) if sess.get("role") in ("full", "mid") else ""
             return {
                 "monitors": mons,
                 "incidents": incidents,
+                "heartbeat_secret": hb_secret,
                 "stats": {
                     "total": len(mons),
                     "up": up_cnt,
@@ -571,6 +714,7 @@ def register_uptime(app, get_db, require_session):
         if sess.get("role") not in ("full", "mid"):
             raise HTTPException(status_code=403, detail="Full or Mid admin permissions required.")
         clean_url = _normalize_url(req.url)
+        mode = req.check_mode if req.check_mode in ("http", "tcp", "both", "heartbeat") else "http"
         conn = get_db()
         try:
             cur = conn.execute(
@@ -583,7 +727,7 @@ def register_uptime(app, get_db, require_session):
                     req.name.strip(),
                     clean_url,
                     req.origin_ip.strip(),
-                    req.check_mode if req.check_mode in ("http", "tcp", "both") else "http",
+                    mode,
                     max(1, min(65535, int(req.tcp_port or 443))),
                     max(20, min(3600, int(req.interval_sec or 60))),
                     max(3, min(45, int(req.timeout_sec or 12))),
@@ -603,7 +747,8 @@ def register_uptime(app, get_db, require_session):
         finally:
             conn.close()
 
-        await _evaluate_monitor(mon)
+        if mode != "heartbeat":
+            await _evaluate_monitor(mon)
         return {"status": "created", "id": new_id}
 
     @router.put("/api/uptime/monitors/{monitor_id}")
@@ -611,6 +756,7 @@ def register_uptime(app, get_db, require_session):
         if sess.get("role") not in ("full", "mid"):
             raise HTTPException(status_code=403, detail="Full or Mid admin permissions required.")
         clean_url = _normalize_url(req.url)
+        mode = req.check_mode if req.check_mode in ("http", "tcp", "both", "heartbeat") else "http"
         conn = get_db()
         try:
             row = conn.execute("SELECT id FROM uptime_monitors WHERE id=?", (monitor_id,)).fetchone()
@@ -626,7 +772,7 @@ def register_uptime(app, get_db, require_session):
                     req.name.strip(),
                     clean_url,
                     req.origin_ip.strip(),
-                    req.check_mode if req.check_mode in ("http", "tcp", "both") else "http",
+                    mode,
                     max(1, min(65535, int(req.tcp_port or 443))),
                     max(20, min(3600, int(req.interval_sec or 60))),
                     max(3, min(45, int(req.timeout_sec or 12))),
@@ -690,7 +836,6 @@ def register_uptime(app, get_db, require_session):
         added = 0
         candidates: List[Tuple[str, str]] = []
         try:
-            # 1. Collect sites passed from frontend SITES_CACHE
             for item in client_sites:
                 if isinstance(item, dict):
                     u = str(item.get("url") or item.get("site_url") or item.get("base_url") or "").strip()
@@ -698,7 +843,6 @@ def register_uptime(app, get_db, require_session):
                     if u:
                         candidates.append((n, u))
 
-            # 2. Also inspect SQLite tables dynamically for WordPress sites
             tables = [
                 r["name"]
                 for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
@@ -746,7 +890,7 @@ def register_uptime(app, get_db, require_session):
                 added += 1
 
             conn.commit()
-            new_mons = [dict(r) for r in conn.execute("SELECT * FROM uptime_monitors WHERE current_status='pending'").fetchall()]
+            new_mons = [dict(r) for r in conn.execute("SELECT * FROM uptime_monitors WHERE current_status='pending' AND check_mode!='heartbeat'").fetchall()]
         finally:
             conn.close()
 
@@ -764,7 +908,6 @@ def register_uptime(app, get_db, require_session):
             asyncio.create_task(_bg_probe(new_mons))
 
         return {"status": "ok", "added": added, "total_found": len(seen_batch) + (len(candidates) - len(seen_batch))}
-
 
     @router.post("/api/uptime/monitors/{monitor_id}/silence")
     async def silence_uptime_monitor(monitor_id: int, request: Request, sess: Dict = Depends(require_session)):
