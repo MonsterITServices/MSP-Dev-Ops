@@ -1,4 +1,4 @@
-let UPTIME_DATA = { monitors: [], incidents: [], heartbeat_secret: '', stats: { total: 0, up: 0, down: 0 } };
+let UPTIME_DATA = { monitors: [], incidents: [], stats: { total: 0, up: 0, down: 0 } };
 let UPTIME_STATUS_FILTER = 'all';
 
 async function loadUptimeOverview() {
@@ -204,6 +204,24 @@ window.copyHeartbeatSecret = function () {
   navigator.clipboard?.writeText(el.value).then(() => showToast('Heartbeat secret copied.'));
 };
 
+window.rotateHeartbeatSecret = async function () {
+  const editId = document.getElementById('up-edit-id')?.value;
+  if (!editId) return;
+  if (!confirm('Generate a new unique Heartbeat Secret for this site? You will need to update it in WordPress.')) return;
+
+  const res = await apiFetch(`/api/uptime/monitors/${editId}/rotate-secret`, { method: 'POST' });
+  const data = await res.json().catch(() => ({}));
+  if (res.ok && data.heartbeat_secret) {
+    const el = document.getElementById('up-hb-secret');
+    if (el) el.value = data.heartbeat_secret;
+    const m = (UPTIME_DATA.monitors || []).find(x => Number(x.id) === Number(editId));
+    if (m) m.heartbeat_secret = data.heartbeat_secret;
+    showToast('New unique secret generated. Update WordPress plugin settings.');
+  } else {
+    showToast(data.detail || 'Failed to rotate secret.', true);
+  }
+};
+
 function ensureUptimeModalDom() {
   if (document.getElementById('modal-uptime')) return;
   const modal = document.createElement('div');
@@ -248,7 +266,7 @@ function ensureUptimeModalDom() {
           </div>
 
           <div id="up-heartbeat-box" class="hidden bg-cyan-950/30 border border-cyan-800/60 rounded p-2.5 space-y-2">
-            <div class="text-[11px] text-cyan-300 font-semibold">WordPress Plugin Push Heartbeat Config</div>
+            <div class="text-[11px] text-cyan-300 font-semibold">WordPress Plugin Push Heartbeat Config (Unique Per Site)</div>
             <div class="text-[10px] text-slate-300">
               In WP Admin → <strong>Settings → Grafana Bridge</strong>, enable Push Heartbeat and paste these values:
             </div>
@@ -257,10 +275,11 @@ function ensureUptimeModalDom() {
               <input id="up-hb-url" readonly class="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-emerald-400 font-mono text-[11px] select-all">
             </div>
             <div>
-              <label class="block text-slate-400 text-[10px] mb-0.5">Heartbeat Secret</label>
+              <label class="block text-slate-400 text-[10px] mb-0.5">Site Heartbeat Secret</label>
               <div class="flex gap-1.5">
-                <input id="up-hb-secret" readonly class="flex-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-amber-300 font-mono text-[11px] select-all">
+                <input id="up-hb-secret" readonly placeholder="Auto-generated when you save this monitor" class="flex-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-amber-300 font-mono text-[11px] select-all">
                 <button type="button" onclick="copyHeartbeatSecret()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700 text-[11px]">Copy</button>
+                <button type="button" id="btn-hb-rotate" onclick="rotateHeartbeatSecret()" title="Generate a new unique secret for this site" class="px-2.5 py-1 bg-amber-950/70 hover:bg-amber-800/80 text-amber-200 rounded border border-amber-700/60 text-[11px]">↻ Rotate</button>
               </div>
             </div>
           </div>
@@ -322,8 +341,8 @@ window.openUptimeModal = function (monitorId = null) {
 
   const hbUrlEl = document.getElementById('up-hb-url');
   const hbSecEl = document.getElementById('up-hb-secret');
+  const rotateBtn = document.getElementById('btn-hb-rotate');
   if (hbUrlEl) hbUrlEl.value = `${window.location.origin}/api/heartbeat`;
-  if (hbSecEl) hbSecEl.value = UPTIME_DATA.heartbeat_secret || '';
 
   if (monitorId) {
     const m = (UPTIME_DATA.monitors || []).find(x => Number(x.id) === Number(monitorId));
@@ -341,6 +360,8 @@ window.openUptimeModal = function (monitorId = null) {
       document.getElementById('up-verify-ssl').checked = Boolean(m.verify_ssl);
       document.getElementById('up-enabled').checked = Boolean(m.enabled);
       document.getElementById('up-wa-to').value = m.alert_whatsapp_to || '';
+      if (hbSecEl) hbSecEl.value = m.heartbeat_secret || '';
+      if (rotateBtn) rotateBtn.classList.remove('hidden');
     }
   } else {
     document.getElementById('up-name').value = '';
@@ -356,6 +377,8 @@ window.openUptimeModal = function (monitorId = null) {
     document.getElementById('up-verify-ssl').checked = true;
     document.getElementById('up-enabled').checked = true;
     document.getElementById('up-wa-to').value = '';
+    if (hbSecEl) hbSecEl.value = '';
+    if (rotateBtn) rotateBtn.classList.add('hidden');
   }
 
   toggleUptimeModeFields();
@@ -395,7 +418,7 @@ window.submitUptimeMonitor = async function (e) {
     const data = await res.json().catch(() => ({}));
     if (res.ok) {
       closeModal('modal-uptime');
-      showToast(editId ? 'Website monitor updated.' : 'Website monitor added.');
+      showToast(editId ? 'Website monitor updated.' : 'Website monitor added. Open Edit to copy its unique Heartbeat Secret.');
       await loadUptimeOverview();
     } else {
       showToast(data.detail || 'Failed to save monitor.', true);

@@ -270,11 +270,22 @@ def register_uptime(app, get_db, require_session):
                 "silenced_until INTEGER DEFAULT 0",
                 "last_heartbeat_ts INTEGER DEFAULT 0",
                 "heartbeat_info TEXT DEFAULT ''",
+                "heartbeat_secret TEXT DEFAULT ''",
             ):
                 try:
                     conn.execute(f"ALTER TABLE uptime_monitors ADD COLUMN {col_def}")
                 except Exception:
                     pass
+
+            # Backfill unique per-site secrets for any existing monitors
+            missing_rows = conn.execute(
+                "SELECT id FROM uptime_monitors WHERE heartbeat_secret IS NULL OR heartbeat_secret = ''"
+            ).fetchall()
+            for r in missing_rows:
+                conn.execute(
+                    "UPDATE uptime_monitors SET heartbeat_secret=? WHERE id=?",
+                    (secrets.token_hex(32), r["id"]),
+                )
 
             tables = {r["name"] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
             if "settings" in tables:
@@ -288,14 +299,11 @@ def register_uptime(app, get_db, require_session):
         finally:
             conn.close()
 
-    def _get_heartbeat_secret(conn) -> str:
+    def _get_global_heartbeat_secret(conn) -> str:
         row = conn.execute("SELECT value FROM settings WHERE key='heartbeat_secret'").fetchone()
         if row and (row["value"] or "").strip():
             return str(row["value"]).strip()
-        new_secret = secrets.token_hex(32)
-        conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('heartbeat_secret', ?)", (new_secret,))
-        conn.commit()
-        return new_secret
+        return ""
 
     _ensure_tables()
 
@@ -581,15 +589,8 @@ def register_uptime(app, get_db, require_session):
         if not raw_body or len(raw_body) > 65536:
             raise HTTPException(status_code=400, detail="Invalid payload size.")
 
-        conn = get_db()
-        try:
-            secret = _get_heartbeat_secret(conn)
-        finally:
-            conn.close()
-
         provided_sig = (request.headers.get("x-monster-signature") or "").strip()
-        expected_sig = hmac.new(secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
-        if not provided_sig or not hmac.compare_digest(expected_sig, provided_sig):
+        if not provided_sig:
             raise HTTPException(status_code=401, detail="Invalid heartbeat signature.")
 
         try:
@@ -606,16 +607,12 @@ def register_uptime(app, get_db, require_session):
         if abs(now_ts - ts) > 300:
             raise HTTPException(status_code=401, detail="Timestamp out of range (clock skew > 5m).")
 
-        db_ok = bool(data.get("db_ok", True))
-        wp_ver = str(data.get("wp_version") or "")
-        php_ver = str(data.get("php_version") or "")
-        hb_info = f"WP {wp_ver} / PHP {php_ver}".strip(" /") or "WP Heartbeat OK"
-
         norm_in = site_url.lower()
         host_in = _canonical_host(site_url)
 
         conn = get_db()
         try:
+            global_secret = _get_global_heartbeat_secret(conn)
             rows = conn.execute(
                 "SELECT * FROM uptime_monitors WHERE enabled=1 AND check_mode='heartbeat'"
             ).fetchall()
@@ -640,6 +637,26 @@ def register_uptime(app, get_db, require_session):
                 detail=f"No active Push Heartbeat monitor found for {site_url}. Edit the monitor and set Probe Method to Push Heartbeat.",
             )
 
+        # Verify against per-site unique secret first, then global secret fallback for smooth migration
+        site_secret = str(matched.get("heartbeat_secret") or "").strip()
+        sig_valid = False
+        if site_secret:
+            expected_site_sig = hmac.new(site_secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
+            if hmac.compare_digest(expected_site_sig, provided_sig):
+                sig_valid = True
+        if not sig_valid and global_secret:
+            expected_global_sig = hmac.new(global_secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
+            if hmac.compare_digest(expected_global_sig, provided_sig):
+                sig_valid = True
+
+        if not sig_valid:
+            raise HTTPException(status_code=401, detail="Invalid heartbeat signature.")
+
+        db_ok = bool(data.get("db_ok", True))
+        wp_ver = str(data.get("wp_version") or "")
+        php_ver = str(data.get("php_version") or "")
+        hb_info = f"WP {wp_ver} / PHP {php_ver}".strip(" /") or "WP Heartbeat OK"
+
         mon_id = int(matched["id"])
         res = {
             "ok": db_ok,
@@ -659,9 +676,12 @@ def register_uptime(app, get_db, require_session):
         try:
             mons = [dict(r) for r in conn.execute("SELECT * FROM uptime_monitors ORDER BY current_status='down' DESC, name ASC").fetchall()]
             cutoff_24h = int(time.time()) - 86400
+            can_view_secrets = sess.get("role") in ("full", "mid")
 
             for m in mons:
                 mid = int(m["id"])
+                if not can_view_secrets:
+                    m["heartbeat_secret"] = ""
                 checks = [
                     dict(c)
                     for c in conn.execute(
@@ -694,11 +714,9 @@ def register_uptime(app, get_db, require_session):
             up_cnt = sum(1 for m in mons if m.get("current_status") == "up")
             down_cnt = sum(1 for m in mons if m.get("current_status") == "down")
             down_unsilenced = sum(1 for m in mons if m.get("current_status") == "down" and not m.get("is_silenced"))
-            hb_secret = _get_heartbeat_secret(conn) if sess.get("role") in ("full", "mid") else ""
             return {
                 "monitors": mons,
                 "incidents": incidents,
-                "heartbeat_secret": hb_secret,
                 "stats": {
                     "total": len(mons),
                     "up": up_cnt,
@@ -715,14 +733,15 @@ def register_uptime(app, get_db, require_session):
             raise HTTPException(status_code=403, detail="Full or Mid admin permissions required.")
         clean_url = _normalize_url(req.url)
         mode = req.check_mode if req.check_mode in ("http", "tcp", "both", "heartbeat") else "http"
+        site_secret = secrets.token_hex(32)
         conn = get_db()
         try:
             cur = conn.execute(
                 """INSERT INTO uptime_monitors (
                     name, url, origin_ip, check_mode, tcp_port, interval_sec, timeout_sec,
                     fail_threshold, expected_keyword, verify_ssl, enabled, alert_email,
-                    alert_webhook, alert_whatsapp_to, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    alert_webhook, alert_whatsapp_to, heartbeat_secret, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     req.name.strip(),
                     clean_url,
@@ -738,6 +757,7 @@ def register_uptime(app, get_db, require_session):
                     1 if req.alert_email else 0,
                     1 if req.alert_webhook else 0,
                     req.alert_whatsapp_to.strip(),
+                    site_secret,
                     int(time.time()),
                 ),
             )
@@ -749,7 +769,7 @@ def register_uptime(app, get_db, require_session):
 
         if mode != "heartbeat":
             await _evaluate_monitor(mon)
-        return {"status": "created", "id": new_id}
+        return {"status": "created", "id": new_id, "heartbeat_secret": site_secret}
 
     @router.put("/api/uptime/monitors/{monitor_id}")
     async def update_uptime_monitor(monitor_id: int, req: UptimeMonitorPayload, sess: Dict = Depends(require_session)):
@@ -790,6 +810,22 @@ def register_uptime(app, get_db, require_session):
         finally:
             conn.close()
         return {"status": "updated"}
+
+    @router.post("/api/uptime/monitors/{monitor_id}/rotate-secret")
+    async def rotate_uptime_heartbeat_secret(monitor_id: int, sess: Dict = Depends(require_session)):
+        if sess.get("role") not in ("full", "mid"):
+            raise HTTPException(status_code=403, detail="Full or Mid admin permissions required.")
+        new_secret = secrets.token_hex(32)
+        conn = get_db()
+        try:
+            row = conn.execute("SELECT id FROM uptime_monitors WHERE id=?", (monitor_id,)).fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Monitor not found.")
+            conn.execute("UPDATE uptime_monitors SET heartbeat_secret=? WHERE id=?", (new_secret, monitor_id))
+            conn.commit()
+        finally:
+            conn.close()
+        return {"status": "rotated", "heartbeat_secret": new_secret}
 
     @router.delete("/api/uptime/monitors/{monitor_id}")
     async def delete_uptime_monitor(monitor_id: int, sess: Dict = Depends(require_session)):
@@ -882,9 +918,9 @@ def register_uptime(app, get_db, require_session):
                     """INSERT INTO uptime_monitors (
                         name, url, origin_ip, check_mode, tcp_port, interval_sec,
                         timeout_sec, fail_threshold, verify_ssl, enabled, alert_email,
-                        alert_webhook, created_at
-                    ) VALUES (?, ?, '', 'both', 443, 60, 12, 2, 1, 1, 1, 1, ?)""",
-                    (raw_name or clean_url, clean_url, now_ts),
+                        alert_webhook, heartbeat_secret, created_at
+                    ) VALUES (?, ?, '', 'both', 443, 60, 12, 2, 1, 1, 1, 1, ?, ?)""",
+                    (raw_name or clean_url, clean_url, secrets.token_hex(32), now_ts),
                 )
                 existing_urls.add(norm)
                 added += 1
