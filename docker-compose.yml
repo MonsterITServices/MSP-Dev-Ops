@@ -40,7 +40,7 @@ services:
       - WHATSAPP_START_SESSION=default
       - WHATSAPP_RESTART_ALL_SESSIONS=True
       - "WHATSAPP_HOOK_URL=http://monster-ops:8050/api/whatsapp/webhook/bridge"
-      - "WHATSAPP_HOOK_EVENTS=message.any,message.ack"
+      - "WHATSAPP_HOOK_EVENTS=message.any,message.ack,message.revoked"
       - "WAHA_API_KEY=${WAHA_API_KEY:?Set WAHA_API_KEY in .env}"
       - WHATSAPP_SWAGGER_ENABLED=false
     volumes:

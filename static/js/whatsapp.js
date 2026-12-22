@@ -595,8 +595,22 @@ async function selectWhatsAppChat(chatId, silent = false) {
     }
   }
 
-  const res = await apiFetch(`/api/whatsapp/chats/${encodeURIComponent(WA_ACTIVE_CHAT_ID)}/messages`);
-  if (!res.ok) return;
+  let res;
+  try {
+    res = await apiFetch(`/api/whatsapp/chats/${encodeURIComponent(WA_ACTIVE_CHAT_ID)}/messages`);
+  } catch (err) {
+    if (reqSeq === WA_CHAT_REQ_SEQ && threadEl) {
+      threadEl.innerHTML = `<div class="text-center text-xs text-rose-400 py-8">Network error loading messages. <button type="button" onclick="selectWhatsAppChat(WA_ACTIVE_CHAT_ID)" class="underline text-sky-400 ml-1">Retry</button></div>`;
+    }
+    return;
+  }
+  if (!res.ok) {
+    if (reqSeq === WA_CHAT_REQ_SEQ && threadEl) {
+      const errTxt = await readErrorText(res, `HTTP ${res.status}`);
+      threadEl.innerHTML = `<div class="text-center text-xs text-rose-400 py-8">Failed to load messages (${escapeHtml(errTxt)}). <button type="button" onclick="selectWhatsAppChat(WA_ACTIVE_CHAT_ID)" class="underline text-sky-400 ml-1">Retry</button></div>`;
+    }
+    return;
+  }
   const data = await res.json();
 
   if (reqSeq !== WA_CHAT_REQ_SEQ) return;

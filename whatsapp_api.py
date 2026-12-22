@@ -1245,10 +1245,17 @@ def register_whatsapp(app, get_db, require_session):
             except Exception:
                 return 0
 
+            live_ids = set()
+            min_ts = None
             for m in reversed(msgs):
                 if not isinstance(m, dict):
                     continue
                 wa_id = _extract_canonical_msg_id(m)
+                if wa_id:
+                    live_ids.add(wa_id)
+                m_ts = _normalize_ts(m.get("timestamp"))
+                if m_ts > 0 and (min_ts is None or m_ts < min_ts):
+                    min_ts = m_ts
                 raw_id = _extract_raw_msg_id(m)
                 from_me = bool(m.get("fromMe", False))
                 body = (m.get("body") or "").strip()
@@ -1307,6 +1314,21 @@ def register_whatsapp(app, get_db, require_session):
                     force_unhide=True
                 ):
                     count += 1
+
+            if live_ids and min_ts is not None:
+                safe_now = int(time.time()) - 10
+                conn_prune = get_db()
+                try:
+                    local_msgs = conn_prune.execute(
+                        "SELECT id, wa_msg_id FROM whatsapp_messages WHERE chat_id=? AND ts>=? AND ts<?",
+                        (chat_id, min_ts, safe_now)
+                    ).fetchall()
+                    for lm in local_msgs:
+                        if lm["wa_msg_id"] and lm["wa_msg_id"] not in live_ids:
+                            conn_prune.execute("DELETE FROM whatsapp_messages WHERE id=?", (lm["id"],))
+                    conn_prune.commit()
+                finally:
+                    conn_prune.close()
         return count
 
     async def _download_cloud_media(client: httpx.AsyncClient, cfg: Dict[str, str], media_id: str, mime_hint: str = "") -> Dict[str, str]:
@@ -1461,6 +1483,26 @@ def register_whatsapp(app, get_db, require_session):
         event = data.get("event")
         payload = data.get("payload", {})
         me_data = data.get("me") if isinstance(data.get("me"), dict) else None
+
+        if event == "message.revoked" and isinstance(payload, dict):
+            revoke_ids = set()
+            for obj in (payload.get("before"), payload.get("after"), payload):
+                if isinstance(obj, dict):
+                    cid_id = _extract_canonical_msg_id(obj)
+                    raw_id = _extract_raw_msg_id(obj)
+                    if cid_id and not cid_id.startswith("br_"):
+                        revoke_ids.add(cid_id)
+                    if raw_id:
+                        revoke_ids.add(raw_id)
+            if revoke_ids:
+                conn = get_db()
+                try:
+                    for rid in revoke_ids:
+                        conn.execute("DELETE FROM whatsapp_messages WHERE wa_msg_id=? OR raw_msg_id=?", (rid, rid))
+                    conn.commit()
+                finally:
+                    conn.close()
+            return {"status": "ok"}
 
         if event == "message.ack" and isinstance(payload, dict):
             wa_msg_id = _extract_canonical_msg_id(payload)
@@ -1857,8 +1899,11 @@ def register_whatsapp(app, get_db, require_session):
         cid = _normalize_chat_id(chat_id)
         cfg = _get_cfg()
         if (cfg.get("mode") or "cloud") == "bridge":
-            await _sync_bridge_messages_for_chat(cfg, cid)
-            await _mark_bridge_chat_read(cfg, cid)
+            try:
+                await asyncio.wait_for(_sync_bridge_messages_for_chat(cfg, cid), timeout=6.0)
+            except Exception:
+                pass
+            asyncio.create_task(_mark_bridge_chat_read(cfg, cid))
 
         conn = get_db()
         try:
